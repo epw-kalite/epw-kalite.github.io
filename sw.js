@@ -1,6 +1,6 @@
 // EPW Kalite Kontrol Portalı — Network-First Service Worker (Sys0)
 // Yeni sürüm Cloudflare Pages'e yüklendiğinde operatörler link değiştirmeden güncel sürümü alır.
-const CACHE_NAME = "epw-kalite-sys0-v1";
+const CACHE_NAME = "epw-kalite-sys0-v2";
 const STATIC_ASSETS = [
   "/",
   "/index.html",

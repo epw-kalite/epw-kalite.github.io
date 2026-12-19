@@ -1,3 +1,4 @@
+// EPW Kalite Kontrol Portalı — Stale-While-Revalidate Service Worker (Sys0)
 const CACHE_NAME = "epw-kalite-sys0-v3";
 const STATIC_ASSETS = [
   "/",
@@ -33,7 +34,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-While-Revalidate: Önbellekteki kabuğu anında aç, yenisini arka planda çek
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)

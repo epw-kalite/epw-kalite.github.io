@@ -1,5 +1,5 @@
-// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v9)
-const CACHE_NAME = "epw-kalite-sys0-v9";
+// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v10)
+const CACHE_NAME = "epw-kalite-sys0-v10";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -21,12 +21,12 @@ self.addEventListener("fetch", (event) => {
   // Dış servislere (Google Apps Script, Google Fonts, CDN) kesinlikle dokunma
   if (url.origin !== self.location.origin) return;
 
-  // Ana sayfa açılışı: En fazla 1.8 sn ağ bekle, yavaşsa önbellekten anında aç
+  // Ana sayfa: Tarayıcı HTTP önbelleğini atla (no-cache), 1.8 sn içinde gelmezse önbellekten aç
   if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match("/index.html").then((cached) => {
-          const networkPromise = fetch(req).then((resp) => {
+          const networkPromise = fetch("/index.html", { cache: "no-cache" }).then((resp) => {
             if (resp && resp.status === 200) {
               cache.put("/index.html", resp.clone()).catch(() => {});
             }
@@ -66,11 +66,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Aynı alan adındaki modüller ve statik dosyalar: Önbellekten anında ver, arka planda güncelle
+  // Aynı alan adındaki modüller ve statik dosyalar: Önbellekten anında ver, arka planda tazele
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(req).then((cached) => {
-        const fetchPromise = fetch(req)
+        const fetchPromise = fetch(req, { cache: "no-cache" })
           .then((resp) => {
             if (resp && resp.status === 200) {
               cache.put(req, resp.clone()).catch(() => {});

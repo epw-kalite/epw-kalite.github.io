@@ -1504,7 +1504,7 @@
     .test-env-ribbon-left { display: inline-flex; align-items: center; gap: 8px; }
 
 
-    /* === DİKEY İZOLE KAĞITLI BOBİN & OPERATÖR ANİMASYONU (PC + MOBİL) === */
+    /* === DİKEY İZOLE KAĞITLI BOBİN ANİMASYONU (PC + MOBİL) === */
     #epwCoilLoader {
       --coil-card-bg: #ffffff;
       position: fixed; inset: 0; z-index: 150;
@@ -1526,7 +1526,7 @@
       --coil-card-bg: #0f1928;
     }
     .coil-loader-card {
-      width: 100%; max-width: 268px;
+      width: 100%; max-width: 244px;
       padding: 18px 20px 16px;
       border-radius: 18px;
       background: var(--coil-card-bg);
@@ -1541,7 +1541,7 @@
       box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.72);
     }
     .coil-svg-stage {
-      width: 186px; height: 142px; display: block; overflow: visible;
+      width: 132px; height: 128px; display: block; overflow: visible;
     }
     .coil-loader-title {
       font-size: 13.5px; font-weight: 700; color: var(--text);
@@ -1560,20 +1560,6 @@
       animation: epwVCoilRise 2.6s cubic-bezier(0.35, 0, 0.25, 1) infinite;
       will-change: transform;
     }
-    /* Operatörün kolları ve beslediği izole şerit sarımla senkron yükselir */
-    .op-arm-guide {
-      transform-box: view-box;
-      transform-origin: 134px 79px;
-      animation: epwOpArmGuide 2.6s cubic-bezier(0.35, 0, 0.25, 1) infinite;
-      will-change: transform;
-    }
-    /* Operatörün başı sarım yüksekliğini hafifçe takip eder */
-    .op-head-track {
-      transform-box: view-box;
-      transform-origin: 137px 61px;
-      animation: epwOpHeadTrack 2.6s cubic-bezier(0.35, 0, 0.25, 1) infinite;
-      will-change: transform;
-    }
     /* Dikey eksende dönen silindir yüzey parlaması */
     .vcoil-spin-sheen {
       animation: epwVCoilSpin 0.65s linear infinite;
@@ -1589,18 +1575,6 @@
       82%  { transform: translateY(-72px); }
       93%  { transform: translateY(-72px); }
       100% { transform: translateY(0px); }
-    }
-    @keyframes epwOpArmGuide {
-      0%   { transform: rotate(-44deg); }
-      82%  { transform: rotate(42deg); }
-      93%  { transform: rotate(42deg); }
-      100% { transform: rotate(-44deg); }
-    }
-    @keyframes epwOpHeadTrack {
-      0%   { transform: rotate(-10deg); }
-      82%  { transform: rotate(8deg); }
-      93%  { transform: rotate(8deg); }
-      100% { transform: rotate(-10deg); }
     }
     @keyframes epwVCoilSpin {
       0%   { transform: translateX(0px); }
@@ -2337,10 +2311,10 @@
     </div>
   </div>
 
-    <!-- DİKEY İZOLE KAĞITLI BOBİN & OPERATÖR YÜKLEME EKRANI (PC & MOBİL) -->
+    <!-- DİKEY İZOLE KAĞITLI BOBİN YÜKLEME EKRANI (PC & MOBİL) -->
   <div id="epwCoilLoader" role="status" aria-live="polite" aria-label="Yükleniyor">
     <div class="coil-loader-card">
-      <svg class="coil-svg-stage" viewBox="0 0 190 144" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg class="coil-svg-stage" viewBox="0 28 118 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
           <!-- İzole kraft kağıt kaplı disk gradyanı -->
           <linearGradient id="epwKraftDiscGrad" x1="0" y1="0" x2="1" y2="0">
@@ -2379,26 +2353,14 @@
             <stop offset="75%" stop-color="#0c6aa8"/>
             <stop offset="100%" stop-color="#083657"/>
           </linearGradient>
-          <!-- Operatör iş kıyafeti & baret gradyanları -->
-          <linearGradient id="epwOpSuitGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#1e293b"/>
-            <stop offset="60%" stop-color="#0f172a"/>
-            <stop offset="100%" stop-color="#0b1320"/>
-          </linearGradient>
-          <linearGradient id="epwHelmetGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="55%" stop-color="#0c6aa8"/>
-            <stop offset="100%" stop-color="#074a78"/>
-          </linearGradient>
           <!-- Bobin gövde kırpma alanı -->
           <clipPath id="epwVCoilClip">
             <rect x="21" y="40" width="76" height="76" />
           </clipPath>
         </defs>
 
-        <!-- Zemin gölgeleri -->
+        <!-- Zemin gölgesi -->
         <ellipse cx="59" cy="132" rx="47" ry="6.5" fill="#062842" opacity="0.20"/>
-        <ellipse cx="143" cy="134" rx="19" ry="4" fill="#062842" opacity="0.20"/>
 
         <!-- Alt mavi çelik bobin altlığı / döner tabla -->
         <path d="M13 123 H105 V128.5 C105 132.5 84.5 136 59 136 C33.5 136 13 132.5 13 128.5 Z" fill="url(#epwBaseGrad)"/>
@@ -2413,15 +2375,6 @@
 
         <!-- Bobin taban oturuş halkası -->
         <path d="M22 114 H96 V116 C96 119.8 80 122.2 59 122.2 C38 122.2 22 119.8 22 116 Z" fill="url(#epwKraftBandGrad)" stroke="#684120" stroke-opacity="0.5" stroke-width="0.6"/>
-
-        <!-- OPERATÖRÜN ARKA KOLU VE BESLEDİĞİ İZOLE KAĞITLI İLETKEN (Bobinin sağ kenarına kesintisiz girer) -->
-        <g class="op-arm-guide">
-          <!-- Operatörün elinden bobine giden izole kağıt kaplı şerit -->
-          <line x1="81" y1="79" x2="104" y2="79" stroke="#b98755" stroke-width="3.6" stroke-linecap="round"/>
-          <line x1="81" y1="78.2" x2="104" y2="78.2" stroke="#f2dbc0" stroke-width="1.15" stroke-linecap="round"/>
-          <!-- Arka kol -->
-          <path d="M134 77 L115 76.5 L103 78.5" stroke="#1e293b" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
 
         <!-- DİKEY BOBİN GÖVDESİ (KLİPLİ — YANDA ÇUBUK YOK) -->
         <g clip-path="url(#epwVCoilClip)">
@@ -2501,56 +2454,9 @@
         <ellipse cx="59" cy="40" rx="29" ry="4.0" fill="#d9bc97" stroke="#8b623c" stroke-width="0.9"/>
         <ellipse cx="59" cy="40" rx="20.5" ry="2.4" fill="#5e4026" opacity="0.46"/>
 
-        <!-- Yükselen sarımın ön kenar vurgusu ve temas noktası -->
+        <!-- Yükselen sarımın ön kenar vurgusu -->
         <g class="vcoil-lip-rise">
           <path d="M22 115 C22 118.6 38 120.6 59 120.6 C80 120.6 96 118.6 96 115" stroke="#ebd0ae" stroke-width="1.25" fill="none" opacity="0.75"/>
-          <circle cx="95.5" cy="115" r="2.0" fill="#ea580c" stroke="#fed7aa" stroke-width="0.65"/>
-        </g>
-
-        <!-- SAĞDA DURAN FABRİKA OPERATÖRÜ -->
-        <g id="epwOperatorFigure">
-          <!-- Bacaklar ve iş ayakkabıları -->
-          <path d="M135 98 L131 129" stroke="#1e293b" stroke-width="7.2" stroke-linecap="round"/>
-          <path d="M146 98 L149 129" stroke="#0f172a" stroke-width="7.2" stroke-linecap="round"/>
-          <!-- İş botları (fotoğraftaki gibi koyu bot + ince kırmızı/turuncu taban çizgisi) -->
-          <path d="M123.5 130.5 C123.5 128 127 127 134 127.5 L135 133 H123.5 Z" fill="#0f172a"/>
-          <line x1="124" y1="133" x2="134.5" y2="133" stroke="#e11d48" stroke-width="1.3" stroke-linecap="round"/>
-          <path d="M143 130.5 C143 128 146 127 153 127.5 L154 133 H143 Z" fill="#0f172a"/>
-          <line x1="143.5" y1="133" x2="153.5" y2="133" stroke="#e11d48" stroke-width="1.3" stroke-linecap="round"/>
-
-          <!-- Gövde / İş Montu -->
-          <rect x="130" y="66" width="22" height="35" rx="7.5" fill="url(#epwOpSuitGrad)"/>
-          <!-- EPW iş montu yaka ve göğüs reflektör şeridi -->
-          <path d="M131 79 H151" stroke="#38bdf8" stroke-width="2.2" opacity="0.9"/>
-          <path d="M131 82.2 H151" stroke="#cbd5e1" stroke-width="1.1" opacity="0.75"/>
-          <path d="M131 95 H151" stroke="#334155" stroke-width="2.2"/>
-
-          <!-- Baş ve Baret (sarımı hafifçe izler) -->
-          <g class="op-head-track">
-            <!-- Boyun -->
-            <rect x="136.5" y="61" width="6.5" height="6" rx="2" fill="#e6b898"/>
-            <!-- Yüz (sola dönük temiz profil) -->
-            <circle cx="139" cy="53" r="8.6" fill="#f1c6a7"/>
-            <!-- Hafif göz ve koruyucu gözlük detayı -->
-            <rect x="130.2" y="50.5" width="7.2" height="3.2" rx="1.4" fill="#38bdf8" fill-opacity="0.35" stroke="#0c6aa8" stroke-width="0.9"/>
-            <!-- Kulak / saç detayı -->
-            <path d="M143.5 47.5 C147.2 49.5 147.8 54.5 145.2 58.2" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
-            <!-- EPW Mavi/Beyaz İş Güvenliği Bareti -->
-            <path d="M129.5 49.5 C130 41.5 134.8 38 140.5 38.5 C146 39 148.8 43.2 148.5 49.5 Z" fill="url(#epwHelmetGrad)"/>
-            <!-- Baret ön siperliği (sola bobine dönük) -->
-            <path d="M126 49.5 H149" stroke="#0c6aa8" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M135 41.5 C137.5 40 141 40 143 41.5" stroke="#bae6fd" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>
-          </g>
-
-          <!-- Operatörün Ön Kolu ve Eldivenli Eli (bobin sarımını yönlendirir) -->
-          <g class="op-arm-guide">
-            <path d="M135 78.5 L117 81 L103 79" stroke="#334155" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M135 78.5 L117 81 L103 79" stroke="#1e293b" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <!-- Manşet reflektör çizgisi -->
-            <line x1="108.5" y1="77.2" x2="108.5" y2="81.6" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
-            <!-- Koruyucu iş eldiveni -->
-            <circle cx="101.5" cy="79" r="3.8" fill="#f59e0b" stroke="#92400e" stroke-width="0.9"/>
-          </g>
         </g>
       </svg>
       <div class="coil-loader-title" id="epwCoilLoaderTitle">Yükleniyor...</div>

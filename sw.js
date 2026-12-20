@@ -1,5 +1,5 @@
-// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v10)
-const CACHE_NAME = "epw-kalite-sys0-v10";
+// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v11)
+const CACHE_NAME = "epw-kalite-sys0-v11";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -18,11 +18,12 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Dış servislere (Google Apps Script, Google Fonts, CDN) kesinlikle dokunma
-  if (url.origin !== self.location.origin) return;
+  // Dış servislere (Google Apps Script, Google Fonts, CDN) ve sw.js'in kendisine dokunma
+  if (url.origin !== self.location.origin || url.pathname === "/sw.js") return;
 
-  // Ana sayfa: Tarayıcı HTTP önbelleğini atla (no-cache), 1.8 sn içinde gelmezse önbellekten aç
-  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+  // Yalnızca ana sayfa (/ veya /index.html); modül iframe'lerini (/mod-*.html) asla buraya sokma
+  const isMainPage = (url.pathname === "/" || url.pathname === "/index.html");
+  if (isMainPage) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match("/index.html").then((cached) => {
@@ -66,14 +67,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Aynı alan adındaki modüller ve statik dosyalar: Önbellekten anında ver, arka planda tazele
+  // Modüller (/mod-*.html) ve statik dosyalar: Kendi URL'siyle önbellekten hızlı ver, arka planda tazele
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.match(req).then((cached) => {
-        const fetchPromise = fetch(req, { cache: "no-cache" })
+      cache.match(url.href).then((cached) => {
+        const fetchPromise = fetch(url.href, { cache: "no-cache" })
           .then((resp) => {
             if (resp && resp.status === 200) {
-              cache.put(req, resp.clone()).catch(() => {});
+              cache.put(url.href, resp.clone()).catch(() => {});
             }
             return resp;
           })

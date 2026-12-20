@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Uygunsuzluk Takip ve PDF Aktarım Sistemi</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --muted: #64748b;
+      --navy: #162d4c;
+      --navy-hover: #0f2038;
+      --accent: #2563eb;
+      --open-bg: #fef2f2;
+      --open-border: #fecaca;
+      --open-fg: #b91c1c;
+      --prog-bg: #fffbeb;
+      --prog-border: #fde68a;
+      --prog-fg: #b45309;
+      --done-bg: #ecfdf5;
+      --done-border: #a7f3d0;
+      --done-fg: #047857;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: 0.15px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 8px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--navy);
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    .sheet-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 8px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      margin-left: 4px;
+    }
+
+    .sheet-link-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    main {
+      max-width: 1520px;
+      margin: 22px auto;
+      padding: 0 22px 48px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Error banner */
+    .error-banner {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .error-banner.show { display: flex; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+      box-shadow: var(--shadow-sm);
+      border-top: 3px solid var(--navy);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-card.kpi-open { border-top-color: #dc2626; }
+    .kpi-card.kpi-prog { border-top-color: #d97706; }
+    .kpi-card.kpi-done { border-top-color: #059669; }
+    .kpi-card.kpi-hours { border-top-color: #334155; }
+
+    .kpi-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 6px 0 4px;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .kpi-open .kpi-value { color: var(--open-fg); }
+    .kpi-prog .kpi-value { color: var(--prog-fg); }
+    .kpi-done .kpi-value { color: var(--done-fg); }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: #059669;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+
+    .pill-btn:hover { background: #e2e8f0; color: var(--text); }
+    .pill-btn.active { background: var(--navy); color: #ffffff; }
+    .pill-btn .count {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .pill-btn.active .count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+    input[type="text"], select {
+      padding: 7px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 13px;
+      background: #ffffff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--navy);
+    }
+
+    .search-input {
+      width: 270px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--navy);
+      color: #ffffff;
+      border: 1px solid var(--navy);
+      padding: 7.5px 15px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--navy-hover); border-color: var(--navy-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover { background: var(--surface-alt); color: var(--text); }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+
+    .btn-dirty {
+      background: #2563eb;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      background: #f8fafc;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-strong);
+      text-align: left;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      background: #ffffff;
+    }
+
+    tbody tr:hover td { background: #f8fafc; }
+
+    .cell-main { font-weight: 600; color: var(--text); }
+    .cell-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-width: 290px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0;
+      margin-top: 4px;
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    .type-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    .type-tag.harici { background: #f1f5f9; color: #334155; }
+
+    .status-select {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      min-width: 118px;
+    }
+
+    .status-select.st-acik {
+      background: var(--open-bg);
+      color: var(--open-fg);
+      border-color: var(--open-border);
+    }
+
+    .status-select.st-islemde {
+      background: var(--prog-bg);
+      color: var(--prog-fg);
+      border-color: var(--prog-border);
+    }
+
+    .status-select.st-tamamlandi {
+      background: var(--done-bg);
+      color: var(--done-fg);
+      border-color: var(--done-border);
+    }
+
+    .note-input {
+      width: 185px;
+      padding: 5.5px 8px;
+      font-size: 12.5px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    /* Drop Zone */
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 40px 24px;
+      text-align: center;
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--navy);
+      background: #eff6ff;
+    }
+
+    .drop-zone-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 12px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drop-zone h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .drop-zone p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-line {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* Editable preview inputs */
+    .cell-input {
+      width: 100%;
+      min-width: 92px;
+      padding: 5px 7px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-size: 12.5px;
+      background: transparent;
+    }
+
+    .cell-input:hover { border-color: var(--border); background: #fff; }
+    .cell-input:focus { border-color: var(--navy); background: #fff; outline: none; }
+
+    .cell-textarea {
+      width: 240px;
+      min-height: 54px;
+      padding: 5px 7px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 12px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .badge-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .badge-dup { background: var(--open-bg); color: var(--open-fg); border: 1px solid var(--open-border); }
+    .badge-pages { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .badge-warn { background: var(--prog-bg); color: var(--prog-fg); border: 1px solid var(--prog-border); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
+
+    .modal-close {
+      background: rgba(255,255,255,0.12);
+      border: none;
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.22); }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .detail-section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: var(--navy);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin: 0 0 10px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .detail-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .detail-item label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .detail-item .val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .detail-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 80;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      max-width: 380px;
+      border-left: 4px solid #38bdf8;
+    }
+
+    .toast.success { border-left-color: #10b981; }
+    .toast.error { border-left-color: #ef4444; }
+  </style>
+
+<script>
+(function(){
+  try { window.localStorage.setItem('__epw_t','1'); window.localStorage.removeItem('__epw_t'); } catch(e) {
+    try {
+      var __mem = {};
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        value: {
+          getItem: function(k){ return Object.prototype.hasOwnProperty.call(__mem, k) ? __mem[k] : null; },
+          setItem: function(k, v){ __mem[String(k)] = String(v); },
+          removeItem: function(k){ delete __mem[k]; },
+          clear: function(){ __mem = {}; }
+        }
+      });
+    } catch(e2) {}
+  }
+  window.__PORTAL_USER = "";
+  window.__portalPending = {};
+  window.addEventListener("message", function(ev) {
+    var d = ev.data;
+    if (!d || typeof d !== "object") return;
+    if (d.__portalRpcResp && window.__portalPending[d.reqId]) {
+      var cb = window.__portalPending[d.reqId];
+      delete window.__portalPending[d.reqId];
+      if (d.error) cb.reject(new Error(d.error));
+      else cb.resolve(d.result);
+    } else if (d.__portalEvent === "setUser") {
+      window.__PORTAL_USER = d.user || "";
+      if (typeof window.__onPortalUserUpdate === "function") window.__onPortalUserUpdate(window.__PORTAL_USER);
+    } else if (d.__portalEvent === "refresh") {
+      if (typeof window.__onPortalRefresh === "function") window.__onPortalRefresh();
+    }
+  });
+  window.__portalCall = function(action, payload) {
+    return new Promise(function(resolve, reject) {
+      var reqId = "rpc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      window.__portalPending[reqId] = { resolve: resolve, reject: reject };
+      window.parent.postMessage({ __portalRpcReq: true, reqId: reqId, action: action, payload: payload || {} }, "*");
+      setTimeout(function() {
+        if (window.__portalPending[reqId]) {
+          delete window.__portalPending[reqId];
+          reject(new Error("Portal yanıt zaman aşımı"));
+        }
+      }, 35000);
+    });
+  };
+})();
+</script>
+
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+      </div>
+      <div>
+        <h1>Uygunsuzluk Takip ve PDF Aktarım Sistemi</h1>
+        <p>Uygun Olmayan Ürün Bilgi Formu Yönetimi</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="tab-btn active" id="nav-tracker" onclick="switchTab('tracker')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+        Takip Paneli
+      </button>
+      <button class="tab-btn" id="nav-upload" onclick="switchTab('upload')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        PDF Yükle ve Aktar
+      </button>
+      <button type="button" class="sheet-link-btn" onclick="window.parent.postMessage({__portalNav:'dashboard'}, '*')">Genel Dashboard</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="errorBanner" class="error-banner">
+      <div id="errorBannerText"></div>
+      <button class="btn btn-sm btn-secondary" onclick="loadRecords()">Tekrar Dene</button>
+    </div>
+
+    <!-- SEKME 1: TAKİP PANELİ -->
+    <section id="tab-tracker" class="section active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-title">Toplam Kayıt</div>
+          <div id="kpiTotal" class="kpi-value">0</div>
+          <div id="kpiSplit" class="kpi-sub">Dahili: 0 | Harici: 0</div>
+        </div>
+        <div class="kpi-card kpi-open">
+          <div class="kpi-title">Açık</div>
+          <div id="kpiOpen" class="kpi-value">0</div>
+          <div class="kpi-sub">Aksiyon bekleyen</div>
+        </div>
+        <div class="kpi-card kpi-prog">
+          <div class="kpi-title">İşlemde</div>
+          <div id="kpiProg" class="kpi-value">0</div>
+          <div class="kpi-sub">Süreç devam ediyor</div>
+        </div>
+        <div class="kpi-card kpi-done">
+          <div class="kpi-title">Tamamlandı</div>
+          <div id="kpiDone" class="kpi-value">0</div>
+          <div id="kpiRate" class="kpi-sub">%0 tamamlanma</div>
+          <div class="progress-track"><div id="kpiProgressBar" class="progress-bar"></div></div>
+        </div>
+        <div class="kpi-card kpi-hours">
+          <div class="kpi-title">Toplam Kayıp İşçilik</div>
+          <div id="kpiHours" class="kpi-value">0</div>
+          <div class="kpi-sub">Adam-Saat</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="filter-group">
+            <input type="text" id="searchInput" class="search-input" placeholder="Rapor No, Proje, Seri, Tedarikçi, Tanım ara..." oninput="renderTracker()">
+            <div class="pill-group" role="group" aria-label="Durum filtresi">
+              <button class="pill-btn active" data-status="" onclick="setStatusFilter('', this)">Tümü <span id="cntAll" class="count">0</span></button>
+              <button class="pill-btn" data-status="Açık" onclick="setStatusFilter('Açık', this)">Açık <span id="cntOpen" class="count">0</span></button>
+              <button class="pill-btn" data-status="İşlemde" onclick="setStatusFilter('İşlemde', this)">İşlemde <span id="cntProg" class="count">0</span></button>
+              <button class="pill-btn" data-status="Tamamlandı" onclick="setStatusFilter('Tamamlandı', this)">Tamamlandı <span id="cntDone" class="count">0</span></button>
+            </div>
+            <select id="typeFilter" onchange="renderTracker()">
+              <option value="">Tüm Türler</option>
+              <option value="Dahili">Dahili</option>
+              <option value="Harici">Harici</option>
+            </select>
+            <select id="projectFilter" onchange="renderTracker()">
+              <option value="">Tüm Projeler</option>
+            </select>
+            <select id="locationFilter" onchange="renderTracker()">
+              <option value="">Tüm Hata Yerleri</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <button class="btn btn-secondary btn-sm" onclick="resetFilters()">Temizle</button>
+            <button class="btn btn-secondary btn-sm" onclick="loadRecords()">Yenile</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rapor No / Tarih</th>
+                <th>Proje / Seri / Teknik</th>
+                <th>Tür &amp; Tedarikçi</th>
+                <th>Hata Yeri &amp; Nedeni</th>
+                <th>Uygunsuzluk Tanımı</th>
+                <th>Karar</th>
+                <th>Durum</th>
+                <th>Kapanış Tarihi</th>
+                <th>Aksiyon / Kapanış Notu</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="trackerBody">
+              <tr><td colspan="10" style="text-align:center; padding:28px; color:var(--muted);">Google E-Tablodan veriler yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 2: PDF YÜKLE VE AKTAR -->
+    <section id="tab-upload" class="section">
+      <div class="card">
+        <div id="dropZone" class="drop-zone" onclick="document.getElementById('fileInput').click()">
+          <div class="drop-zone-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <h3>Uygun Olmayan Ürün Bilgi Formu PDF dosyalarını buraya sürükleyin veya seçmek için tıklayın</h3>
+          <p>Birden fazla dijital PDF dosyasını (tek veya çok sayfalı) aynı anda yükleyebilirsiniz. Veriler otomatik olarak ayrıştırılıp Google E-Tablonuza aktarılır.</p>
+          <input type="file" id="fileInput" accept="application/pdf" multiple style="display:none">
+        </div>
+        <div id="parseStatus" class="status-line"></div>
+      </div>
+
+      <div id="previewCard" class="card" style="display:none;">
+        <div class="toolbar">
+          <div>
+            <strong>Okunan Kayıtlar</strong>
+            <span style="color:var(--muted); font-size:12.5px; margin-left:8px;">Aktarmadan önce tüm hücreleri düzenleyebilirsiniz.</span>
+          </div>
+          <div class="filter-group">
+            <button class="btn btn-secondary" onclick="clearPreview()">Temizle</button>
+            <button id="saveBtn" class="btn" onclick="saveToSheet()">Google E-Tabloya Aktar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sil</th>
+                <th>Rapor No</th>
+                <th>Rapor Tarihi</th>
+                <th>Proje No</th>
+                <th>Seri No</th>
+                <th>Güç</th>
+                <th>Gerilim</th>
+                <th>Tür</th>
+                <th>Tedarikçi</th>
+                <th>Tespit Birimi</th>
+                <th>Hata Yeri</th>
+                <th>Uygunsuzluk Nedeni</th>
+                <th>Miktar</th>
+                <th>Birim</th>
+                <th>Teknik Resim</th>
+                <th>İşçilik (Saat)</th>
+                <th>Tadilat Maliyeti</th>
+                <th>Karar</th>
+                <th>Tespiti Yapan</th>
+                <th>Onaylayan</th>
+                <th>Uygunsuzluk Tanımı</th>
+                <th>Açıklama</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- KAYIT DETAY MODALI -->
+  <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Kayıt Detayı</h2>
+        <button class="modal-close" onclick="closeDetailModal()" aria-label="Kapat">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeDetailModal()">Kapat</button>
+        <button id="modalSaveBtn" class="btn" onclick="saveModalChanges()">Değişiklikleri Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    const GOOGLE_SCRIPT_URL = "PORTAL_RPC";
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    let existingRecords = [];
+    let existingReportSet = new Set();
+    let parsedQueue = [];
+    let activeStatusFilter = '';
+    let activeModalRowIndex = null;
+
+    window.onload = function() {
+      setupDropZone();
+      loadRecords();
+    };
+
+    function isAppsScriptEnv() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    function showErrorBanner(msg) {
+      const banner = document.getElementById('errorBanner');
+      document.getElementById('errorBannerText').textContent = msg;
+      banner.classList.add('show');
+    }
+
+    function hideErrorBanner() {
+      document.getElementById('errorBanner').classList.remove('show');
+    }
+
+    function getTodayTR() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return dd + '.' + mm + '.' + yyyy;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.getElementById('nav-' + name).classList.add('active');
+      if (name === 'tracker') loadRecords();
+    }
+
+    // ==================== BACKEND API ====================
+    async function apiGetRecords() {
+      if (isAppsScriptEnv()) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .getRecords();
+        });
+      }
+      const res = await fetch(GOOGLE_SCRIPT_URL + '?action=getRecords', { method: 'GET' });
+      if (!res.ok) throw new Error('Sunucu yanıt vermedi (HTTP ' + res.status + ').');
+      const data = await res.json();
+      if (data && data.error) throw new Error(data.error);
+      return Array.isArray(data) ? data : [];
+    }
+
+    async function apiAddRecords(records) {
+      if (isAppsScriptEnv()) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .addRecords(records);
+        });
+      }
+      const res = await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'addRecords', records: records })
+      });
+      if (!res.ok) throw new Error('Aktarım sırasında hata oluştu (HTTP ' + res.status + ').');
+      const data = await res.json();
+      if (data && data.error) throw new Error(data.error);
+      return data;
+    }
+
+    async function apiUpdateStatus(rowIndex, durum, kapanisTarihi, aksiyonNotu) {
+      if (isAppsScriptEnv()) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .updateRecordStatus(rowIndex, durum, kapanisTarihi, aksiyonNotu);
+        });
+      }
+      const res = await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updateStatus',
+          rowIndex: rowIndex,
+          durum: durum,
+          kapanisTarihi: kapanisTarihi,
+          aksiyonNotu: aksiyonNotu
+        })
+      });
+      if (!res.ok) throw new Error('Güncelleme başarısız (HTTP ' + res.status + ').');
+      const data = await res.json();
+      if (data && data.error) throw new Error(data.error);
+      return data;
+    }
+
+    async function loadRecords() {
+      hideErrorBanner();
+      try {
+        const data = await apiGetRecords();
+        existingRecords = (data || []).map(r => ({
+          ...r,
+          durum: normalizeStatusValue(r.durum)
+        }));
+        existingReportSet = new Set(existingRecords.map(r => (r.raporNo || '').trim().toUpperCase()));
+        populateDynamicFilters();
+        renderTracker();
+        renderPreview();
+      } catch (err) {
+        console.error(err);
+        showErrorBanner(
+          'Google E-Tablo verileri alınamadı. Apps Script dağıtımında "Erişim: Herkes" seçili olduğundan ve internet bağlantınızdan emin olun. (' + err.message + ')'
+        );
+        document.getElementById('trackerBody').innerHTML =
+          '<tr><td colspan="10" style="text-align:center; padding:26px; color:#b91c1c;">Bağlantı kurulamadı. Yukarıdaki "Tekrar Dene" butonunu kullanın.</td></tr>';
+      }
+    }
+
+    function normalizeStatusValue(val) {
+      const s = String(val || '').trim();
+      if (s === 'İşlemde' || s === 'Tamamlandı' || s === 'Açık') return s;
+      return 'Açık';
+    }
+
+    function populateDynamicFilters() {
+      const projSel = document.getElementById('projectFilter');
+      const locSel = document.getElementById('locationFilter');
+      const curProj = projSel.value;
+      const curLoc = locSel.value;
+
+      const projects = [...new Set(existingRecords.map(r => (r.projeNo || '').trim()).filter(Boolean))].sort();
+      const locs = [...new Set(existingRecords.map(r => (r.hataYeri || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+
+      projSel.innerHTML = '<option value="">Tüm Projeler</option>' +
+        projects.map(p => `<option value="${escapeAttr(p)}" ${p === curProj ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('');
+
+      locSel.innerHTML = '<option value="">Tüm Hata Yerleri</option>' +
+        locs.map(l => `<option value="${escapeAttr(l)}" ${l === curLoc ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
+    }
+
+    function setStatusFilter(val, btn) {
+      activeStatusFilter = val;
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTracker();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('typeFilter').value = '';
+      document.getElementById('projectFilter').value = '';
+      document.getElementById('locationFilter').value = '';
+      activeStatusFilter = '';
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('.pill-btn[data-status=""]').classList.add('active');
+      renderTracker();
+    }
+
+    function statusClass(durum) {
+      if (durum === 'Tamamlandı') return 'st-tamamlandi';
+      if (durum === 'İşlemde') return 'st-islemde';
+      return 'st-acik';
+    }
+
+    function parseNum(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      const n = Number(String(val).replace(',', '.').replace(/[^\d.-]/g, ''));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function renderTracker() {
+      let openCount = 0, progCount = 0, doneCount = 0;
+      let dahiliCount = 0, hariciCount = 0, totalHours = 0;
+
+      existingRecords.forEach(r => {
+        if (r.durum === 'Tamamlandı') doneCount++;
+        else if (r.durum === 'İşlemde') progCount++;
+        else openCount++;
+
+        const t = (r.uygunsuzlukTuru || '').toLocaleLowerCase('tr-TR');
+        if (t.includes('dahil')) dahiliCount++;
+        else if (t.includes('haric')) hariciCount++;
+
+        totalHours += parseNum(r.kayipIscilik);
+      });
+
+      const total = existingRecords.length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiSplit').textContent = `Dahili: ${dahiliCount} | Harici: ${hariciCount}`;
+      document.getElementById('kpiOpen').textContent = openCount;
+      document.getElementById('kpiProg').textContent = progCount;
+      document.getElementById('kpiDone').textContent = doneCount;
+      document.getElementById('kpiRate').textContent = `%${pct} tamamlanma`;
+      document.getElementById('kpiProgressBar').style.width = pct + '%';
+      document.getElementById('kpiHours').textContent = Number.isInteger(totalHours) ? totalHours : totalHours.toFixed(1).replace('.', ',');
+
+      document.getElementById('cntAll').textContent = total;
+      document.getElementById('cntOpen').textContent = openCount;
+      document.getElementById('cntProg').textContent = progCount;
+      document.getElementById('cntDone').textContent = doneCount;
+
+      const q = (document.getElementById('searchInput').value || '').trim().toLocaleLowerCase('tr-TR');
+      const tp = document.getElementById('typeFilter').value;
+      const pj = document.getElementById('projectFilter').value;
+      const lc = document.getElementById('locationFilter').value;
+
+      const filtered = existingRecords.filter(r => {
+        if (activeStatusFilter && r.durum !== activeStatusFilter) return false;
+        if (tp && r.uygunsuzlukTuru !== tp) return false;
+        if (pj && r.projeNo !== pj) return false;
+        if (lc && r.hataYeri !== lc) return false;
+        if (q) {
+          const hay = [
+            r.raporNo, r.projeNo, r.seriNo, r.tedarikci,
+            r.hataYeri, r.uygunsuzlukNedeni, r.uygunsuzlukTanimi,
+            r.aciklama, r.aksiyonNotu, r.karar
+          ].join(' ').toLocaleLowerCase('tr-TR');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('trackerBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:28px; color:var(--muted);">Filtrelere uygun kayıt bulunamadı.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const isHarici = (r.uygunsuzlukTuru || '').toLocaleLowerCase('tr-TR').includes('haric');
+        const techLine = [r.guc, r.gerilim].filter(Boolean).join(' / ');
+        return `<tr>
+          <td style="white-space:nowrap;">
+            <div class="cell-main">${escapeHtml(r.raporNo)}</div>
+            <div class="cell-sub">${escapeHtml(r.raporTarihi || '-')}</div>
+          </td>
+          <td style="white-space:nowrap;">
+            <div class="cell-main">${escapeHtml(r.projeNo || '-')}</div>
+            <div class="cell-sub">Seri: ${escapeHtml(r.seriNo || '-')}</div>
+            ${techLine ? `<div class="cell-sub">${escapeHtml(techLine)}</div>` : ''}
+          </td>
+          <td>
+            <span class="type-tag ${isHarici ? 'harici' : ''}">${escapeHtml(r.uygunsuzlukTuru || '-')}</span>
+            <div class="cell-sub" style="margin-top:4px;">${escapeHtml(r.tedarikci || '-')}</div>
+          </td>
+          <td>
+            <div class="cell-main">${escapeHtml(r.hataYeri || '-')}</div>
+            <div class="cell-sub">${escapeHtml(r.uygunsuzlukNedeni || '-')}</div>
+          </td>
+          <td>
+            <div class="clamp-2">${escapeHtml(r.uygunsuzlukTanimi || '-')}</div>
+            <button class="link-btn" onclick="openDetailModal(${r.rowIndex})">Detay</button>
+          </td>
+          <td style="white-space:nowrap;">${escapeHtml(r.karar || '-')}</td>
+          <td>
+            <select id="st-${r.rowIndex}" class="status-select ${statusClass(r.durum)}" onchange="onRowStatusChange(${r.rowIndex})">
+              <option value="Açık" ${r.durum === 'Açık' ? 'selected' : ''}>Açık</option>
+              <option value="İşlemde" ${r.durum === 'İşlemde' ? 'selected' : ''}>İşlemde</option>
+              <option value="Tamamlandı" ${r.durum === 'Tamamlandı' ? 'selected' : ''}>Tamamlandı</option>
+            </select>
+          </td>
+          <td id="dt-${r.rowIndex}" style="white-space:nowrap; font-size:12.5px; color:var(--text-secondary);">
+            ${escapeHtml(r.kapanisTarihi || '-')}
+          </td>
+          <td>
+            <input type="text" id="nt-${r.rowIndex}" class="note-input" value="${escapeAttr(r.aksiyonNotu || '')}" placeholder="Aksiyon notu..." oninput="markRowDirty(${r.rowIndex})">
+          </td>
+          <td>
+            <div class="row-actions">
+              <button id="sv-${r.rowIndex}" class="btn btn-sm" onclick="saveRow(${r.rowIndex})">Kaydet</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function onRowStatusChange(rowIndex) {
+      const sel = document.getElementById('st-' + rowIndex);
+      const dtCell = document.getElementById('dt-' + rowIndex);
+      const rec = existingRecords.find(r => r.rowIndex === rowIndex);
+      const newStatus = sel.value;
+
+      sel.className = 'status-select ' + statusClass(newStatus);
+      if (newStatus === 'Tamamlandı') {
+        const currentDate = rec && rec.kapanisTarihi ? rec.kapanisTarihi : getTodayTR();
+        dtCell.textContent = currentDate;
+      } else {
+        dtCell.textContent = '-';
+      }
+      markRowDirty(rowIndex);
+    }
+
+    function markRowDirty(rowIndex) {
+      const btn = document.getElementById('sv-' + rowIndex);
+      if (btn) btn.classList.add('btn-dirty');
+    }
+
+    async function saveRow(rowIndex) {
+      const btn = document.getElementById('sv-' + rowIndex);
+      const sel = document.getElementById('st-' + rowIndex);
+      const noteEl = document.getElementById('nt-' + rowIndex);
+      const dtCell = document.getElementById('dt-' + rowIndex);
+      const rec = existingRecords.find(r => r.rowIndex === rowIndex);
+
+      const durum = sel.value;
+      const kapanisTarihi = durum === 'Tamamlandı'
+        ? (dtCell.textContent && dtCell.textContent !== '-' ? dtCell.textContent.trim() : getTodayTR())
+        : '';
+      const aksiyonNotu = noteEl.value.trim();
+
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor...';
+      try {
+        const res = await apiUpdateStatus(rowIndex, durum, kapanisTarihi, aksiyonNotu);
+        if (rec) {
+          rec.durum = res.durum || durum;
+          rec.kapanisTarihi = res.kapanisTarihi !== undefined ? res.kapanisTarihi : kapanisTarihi;
+          rec.aksiyonNotu = res.aksiyonNotu !== undefined ? res.aksiyonNotu : aksiyonNotu;
+        }
+        btn.classList.remove('btn-dirty');
+        showToast((rec ? rec.raporNo : 'Kayıt') + ' güncellendi.', 'success');
+        renderTracker();
+      } catch (err) {
+        showToast('Güncelleme hatası: ' + err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = 'Kaydet';
+      }
+    }
+
+    // ==================== DETAY MODALI ====================
+    function openDetailModal(rowIndex) {
+      const r = existingRecords.find(item => item.rowIndex === rowIndex);
+      if (!r) return;
+      activeModalRowIndex = rowIndex;
+      document.getElementById('modalTitle').textContent = 'Kayıt Detayı — ' + r.raporNo;
+
+      document.getElementById('modalBody').innerHTML = `
+        <div>
+          <h4 class="detail-section-title">Kimlik ve Teknik Bilgiler</h4>
+          <div class="detail-grid">
+            <div class="detail-item"><label>Rapor No</label><div class="val">${escapeHtml(r.raporNo || '-')}</div></div>
+            <div class="detail-item"><label>Rapor Tarihi</label><div class="val">${escapeHtml(r.raporTarihi || '-')}</div></div>
+            <div class="detail-item"><label>Proje No</label><div class="val">${escapeHtml(r.projeNo || '-')}</div></div>
+            <div class="detail-item"><label>Seri No</label><div class="val">${escapeHtml(r.seriNo || '-')}</div></div>
+            <div class="detail-item"><label>Güç</label><div class="val">${escapeHtml(r.guc || '-')}</div></div>
+            <div class="detail-item"><label>Gerilim</label><div class="val">${escapeHtml(r.gerilim || '-')}</div></div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="detail-section-title">Sınıflandırma, Miktar ve Maliyet</h4>
+          <div class="detail-grid">
+            <div class="detail-item"><label>Uygunsuzluk Türü</label><div class="val">${escapeHtml(r.uygunsuzlukTuru || '-')}</div></div>
+            <div class="detail-item"><label>Tedarikçi</label><div class="val">${escapeHtml(r.tedarikci || '-')}</div></div>
+            <div class="detail-item"><label>Tespit Edilen Birim</label><div class="val">${escapeHtml(r.tespitBirim || '-')}</div></div>
+            <div class="detail-item"><label>Hata Yeri</label><div class="val">${escapeHtml(r.hataYeri || '-')}</div></div>
+            <div class="detail-item"><label>Uygunsuzluk Nedeni</label><div class="val">${escapeHtml(r.uygunsuzlukNedeni || '-')}</div></div>
+            <div class="detail-item"><label>Hatalı Miktar / Birim</label><div class="val">${escapeHtml([r.hataliMiktar, r.hataliBirim].filter(Boolean).join(' ') || '-')}</div></div>
+            <div class="detail-item"><label>Teknik Resim No</label><div class="val">${escapeHtml(r.teknikResimNo || '-')}</div></div>
+            <div class="detail-item"><label>Kayıp İşçilik (Adam-Saat)</label><div class="val">${escapeHtml(r.kayipIscilik || '-')}</div></div>
+            <div class="detail-item"><label>Tadilat Maliyeti</label><div class="val">${escapeHtml(r.tadilatMaliyeti || '-')}</div></div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="detail-section-title">Uygunsuzluk Tanımı ve Açıklama</h4>
+          <div style="margin-bottom:10px;">
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Uygunsuzluk Tanımı</label>
+            <div class="detail-box">${escapeHtml(r.uygunsuzlukTanimi || '-')}</div>
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Açıklama</label>
+            <div class="detail-box">${escapeHtml(r.aciklama || '-')}</div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="detail-section-title">Karar ve Onay Bilgileri</h4>
+          <div class="detail-grid">
+            <div class="detail-item"><label>Karar / Rapor Cevabı</label><div class="val">${escapeHtml(r.karar || '-')}</div></div>
+            <div class="detail-item"><label>Tespiti Yapan</label><div class="val">${escapeHtml(r.tespitiYapan || '-')}</div></div>
+            <div class="detail-item"><label>Tespiti Onaylayan</label><div class="val">${escapeHtml(r.tespitiOnaylayan || '-')}</div></div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="detail-section-title">Durum Takibi ve Aksiyon Notu</h4>
+          <div class="detail-grid" style="align-items:end;">
+            <div class="detail-item">
+              <label for="modalStatus">Durum</label>
+              <select id="modalStatus" class="status-select ${statusClass(r.durum)}" style="width:100%;" onchange="onModalStatusChange()">
+                <option value="Açık" ${r.durum === 'Açık' ? 'selected' : ''}>Açık</option>
+                <option value="İşlemde" ${r.durum === 'İşlemde' ? 'selected' : ''}>İşlemde</option>
+                <option value="Tamamlandı" ${r.durum === 'Tamamlandı' ? 'selected' : ''}>Tamamlandı</option>
+              </select>
+            </div>
+            <div class="detail-item">
+              <label for="modalCloseDate">Kapanış Tarihi</label>
+              <input type="text" id="modalCloseDate" value="${escapeAttr(r.kapanisTarihi || '')}" placeholder="Otomatik işlenir" style="width:100%;" readonly>
+            </div>
+            <div class="detail-item" style="grid-column: 1 / -1;">
+              <label for="modalNote">Aksiyon / Kapanış Notu</label>
+              <input type="text" id="modalNote" value="${escapeAttr(r.aksiyonNotu || '')}" placeholder="Alınan aksiyon veya kapanış açıklamasını yazın..." style="width:100%;">
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function onModalStatusChange() {
+      const sel = document.getElementById('modalStatus');
+      const dateInput = document.getElementById('modalCloseDate');
+      const val = sel.value;
+      sel.className = 'status-select ' + statusClass(val);
+      if (val === 'Tamamlandı') {
+        if (!dateInput.value.trim()) dateInput.value = getTodayTR();
+      } else {
+        dateInput.value = '';
+      }
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.remove('open');
+      activeModalRowIndex = null;
+    }
+
+    async function saveModalChanges() {
+      if (activeModalRowIndex === null) return;
+      const btn = document.getElementById('modalSaveBtn');
+      const durum = document.getElementById('modalStatus').value;
+      const kapanisTarihi = durum === 'Tamamlandı'
+        ? (document.getElementById('modalCloseDate').value.trim() || getTodayTR())
+        : '';
+      const aksiyonNotu = document.getElementById('modalNote').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor...';
+      try {
+        const res = await apiUpdateStatus(activeModalRowIndex, durum, kapanisTarihi, aksiyonNotu);
+        const rec = existingRecords.find(r => r.rowIndex === activeModalRowIndex);
+        if (rec) {
+          rec.durum = res.durum || durum;
+          rec.kapanisTarihi = res.kapanisTarihi !== undefined ? res.kapanisTarihi : kapanisTarihi;
+          rec.aksiyonNotu = res.aksiyonNotu !== undefined ? res.aksiyonNotu : aksiyonNotu;
+        }
+        showToast((rec ? rec.raporNo : 'Kayıt') + ' güncellendi.', 'success');
+        closeDetailModal();
+        renderTracker();
+      } catch (err) {
+        showToast('Kaydetme hatası: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Değişiklikleri Kaydet';
+      }
+    }
+
+    // ==================== PDF YÜKLEME & ÇOK SAYFALI AYRIŞTIRICI ====================
+    function setupDropZone() {
+      const dz = document.getElementById('dropZone');
+      const fi = document.getElementById('fileInput');
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('dragover'); });
+      });
+      dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+      fi.addEventListener('change', e => { handleFiles(e.target.files); fi.value = ''; });
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(f =>
+        f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+      if (!files.length) return;
+
+      const statusEl = document.getElementById('parseStatus');
+      statusEl.style.color = '#162d4c';
+      statusEl.textContent = files.length + ' adet PDF okunuyor...';
+
+      let scannedWarnings = 0;
+      for (const file of files) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const rec = await parseMultiPagePdf(arrayBuffer, file.name);
+          if (rec._isScanned) scannedWarnings++;
+          parsedQueue.push(rec);
+        } catch (err) {
+          console.error(err);
+          showToast(file.name + ' okunurken hata oluştu: ' + err.message, 'error');
+        }
+      }
+
+      if (scannedWarnings > 0) {
+        statusEl.style.color = '#b45309';
+        statusEl.textContent = parsedQueue.length + ' kayıt önizlemede. Uyarı: ' + scannedWarnings + ' dosya taranmış (metin seçilemeyen) PDF gibi görünüyor.';
+      } else {
+        statusEl.style.color = '#047857';
+        statusEl.textContent = parsedQueue.length + ' kayıt önizlemeye hazır.';
+      }
+      renderPreview();
+    }
+
+    function mulMat(m1, m2) {
+      return [
+        m1[0] * m2[0] + m1[2] * m2[1],
+        m1[1] * m2[0] + m1[3] * m2[1],
+        m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3],
+        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+        m1[1] * m2[4] + m1[3] * m2[5] + m1[5]
+      ];
+    }
+
+    function applyMat(m, x, y) {
+      return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    }
+
+    async function detectPageDividerX(page, viewport, pageWidth) {
+      try {
+        const OPS = pdfjsLib.OPS || {};
+        const opList = await page.getOperatorList();
+        const fnArray = opList.fnArray || [];
+        const argsArray = opList.argsArray || [];
+
+        const stack = [];
+        let ctm = viewport.transform.slice();
+        const segments = [];
+
+        function pushVertSeg(x, y1, y2, isThin) {
+          const yMin = Math.min(y1, y2);
+          const yMax = Math.max(y1, y2);
+          if (yMax - yMin < 18) return;
+          if (x < pageWidth * 0.30 || x > pageWidth * 0.70) return;
+          segments.push({ x: x, y1: yMin, y2: yMax, thin: isThin });
+        }
+
+        for (let i = 0; i < fnArray.length; i++) {
+          const fn = fnArray[i];
+          const args = argsArray[i];
+
+          if (fn === OPS.save) {
+            stack.push(ctm.slice());
+          } else if (fn === OPS.restore) {
+            if (stack.length) ctm = stack.pop();
+          } else if (fn === OPS.transform && Array.isArray(args) && args.length >= 6) {
+            ctm = mulMat(ctm, args);
+          } else if (fn === OPS.paintFormXObjectBegin) {
+            stack.push(ctm.slice());
+            if (Array.isArray(args) && Array.isArray(args[0]) && args[0].length >= 6) {
+              ctm = mulMat(ctm, args[0]);
+            }
+          } else if (fn === OPS.paintFormXObjectEnd) {
+            if (stack.length) ctm = stack.pop();
+          } else if (fn === OPS.constructPath && Array.isArray(args) && args.length >= 2) {
+            const subOps = args[0] || [];
+            const coords = args[1] || [];
+            let ci = 0;
+            let cx = 0, cy = 0, sx = 0, sy = 0;
+
+            for (let j = 0; j < subOps.length; j++) {
+              const sop = subOps[j];
+              if (sop === OPS.moveTo) {
+                cx = coords[ci++]; cy = coords[ci++];
+                sx = cx; sy = cy;
+              } else if (sop === OPS.lineTo) {
+                const nx = coords[ci++], ny = coords[ci++];
+                const p0 = applyMat(ctm, cx, cy);
+                const p1 = applyMat(ctm, nx, ny);
+                if (Math.abs(p1[0] - p0[0]) <= 2.2 && Math.abs(p1[1] - p0[1]) >= 18) {
+                  pushVertSeg((p0[0] + p1[0]) / 2, p0[1], p1[1], true);
+                }
+                cx = nx; cy = ny;
+              } else if (sop === OPS.curveTo) {
+                ci += 4;
+                cx = coords[ci++]; cy = coords[ci++];
+              } else if (sop === OPS.curveTo2 || sop === OPS.curveTo3) {
+                ci += 2;
+                cx = coords[ci++]; cy = coords[ci++];
+              } else if (sop === OPS.closePath) {
+                const p0 = applyMat(ctm, cx, cy);
+                const p1 = applyMat(ctm, sx, sy);
+                if (Math.abs(p1[0] - p0[0]) <= 2.2 && Math.abs(p1[1] - p0[1]) >= 18) {
+                  pushVertSeg((p0[0] + p1[0]) / 2, p0[1], p1[1], true);
+                }
+                cx = sx; cy = sy;
+              } else if (sop === OPS.rectangle) {
+                const rx = coords[ci++], ry = coords[ci++], rw = coords[ci++], rh = coords[ci++];
+                const p0 = applyMat(ctm, rx, ry);
+                const p1 = applyMat(ctm, rx + rw, ry + rh);
+                const minX = Math.min(p0[0], p1[0]), maxX = Math.max(p0[0], p1[0]);
+                const minY = Math.min(p0[1], p1[1]), maxY = Math.max(p0[1], p1[1]);
+                const w = maxX - minX, h = maxY - minY;
+                if (h >= 18) {
+                  if (w <= 4.0) {
+                    pushVertSeg((minX + maxX) / 2, minY, maxY, true);
+                  } else if (w >= 40) {
+                    pushVertSeg(minX, minY, maxY, false);
+                    pushVertSeg(maxX, minY, maxY, false);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        if (!segments.length) return null;
+        segments.sort((a, b) => a.x - b.x);
+
+        const clusters = [];
+        for (const s of segments) {
+          const last = clusters[clusters.length - 1];
+          if (last && Math.abs(s.x - last.xAvg) <= 2.5) {
+            last.segs.push(s);
+            last.xs.push(s.x);
+            last.xAvg = last.xs.reduce((a, b) => a + b, 0) / last.xs.length;
+          } else {
+            clusters.push({ xAvg: s.x, xs: [s.x], segs: [s] });
+          }
+        }
+
+        let bestX = null;
+        let bestScore = 0;
+        for (const c of clusters) {
+          const intervals = c.segs.map(s => [s.y1, s.y2]).sort((a, b) => a[0] - b[0]);
+          const merged = [];
+          for (const [y1, y2] of intervals) {
+            const last = merged[merged.length - 1];
+            if (last && y1 <= last[1] + 5) last[1] = Math.max(last[1], y2);
+            else merged.push([y1, y2]);
+          }
+          const coverage = merged.reduce((sum, iv) => sum + (iv[1] - iv[0]), 0);
+          const thinBonus = c.segs.filter(s => s.thin).length * 0.1;
+          const score = coverage + thinBonus;
+          if (score > bestScore) {
+            bestScore = score;
+            bestX = c.xAvg;
+          }
+        }
+
+        return bestScore >= 80 ? bestX : null;
+      } catch (e) {
+        console.warn('Orta çizgi vektör analizi atlandı:', e);
+        return null;
+      }
+    }
+
+    function mergeRawItemsForPage(rawItems, dividerX, yTol = 4.5, gapMax = 11.0) {
+      if (!rawItems.length) return [];
+      const sorted = [...rawItems].sort((a, b) => (a.localY - b.localY) || (a.x - b.x));
+
+      const lines = [];
+      for (const it of sorted) {
+        const lastLine = lines[lines.length - 1];
+        if (lastLine && Math.abs(it.localY - lastLine.yAvg) <= yTol) {
+          lastLine.items.push(it);
+          lastLine.yAvg = lastLine.items.reduce((s, x) => s + x.localY, 0) / lastLine.items.length;
+        } else {
+          lines.push({ yAvg: it.localY, items: [it] });
+        }
+      }
+
+      const chunks = [];
+      for (const ln of lines) {
+        const lnItems = ln.items.sort((a, b) => a.x - b.x);
+        for (const it of lnItems) {
+          const xCenter = it.x + it.w / 2;
+          const side = (dividerX !== null) ? (xCenter < dividerX ? 0 : 1) : null;
+          const last = chunks[chunks.length - 1];
+
+          if (last && Math.abs(last.localY - ln.yAvg) <= yTol) {
+            const gap = it.x - last.xEnd;
+            const sameSide = (side === null) || (last.side === side);
+            if (sameSide && gap >= -3.0 && gap <= gapMax) {
+              const hadSpace = /\s$/.test(last.raw) || /^\s/.test(it.raw);
+              const fs = it.fs || last.fs || 9;
+              const sep = (hadSpace || gap >= fs * 0.14) ? ' ' : '';
+              last.str = (last.str + sep + it.str).replace(/\s+/g, ' ').trim();
+              last.raw = last.raw + sep + it.raw;
+              last.xEnd = Math.max(last.xEnd, it.x + it.w);
+              last.xCenter = (last.x + last.xEnd) / 2;
+              continue;
+            }
+          }
+
+          chunks.push({
+            str: it.str,
+            raw: it.raw,
+            x: it.x,
+            xEnd: it.x + it.w,
+            xCenter: xCenter,
+            localY: ln.yAvg,
+            y: it.yOffset + ln.yAvg,
+            page: it.page,
+            fs: it.fs || 9,
+            side: side
+          });
+        }
+      }
+      return chunks;
+    }
+
+    function sortAndJoinColumn(chunks) {
+      if (!chunks || !chunks.length) return '';
+      const byY = [...chunks].sort((a, b) => a.y - b.y);
+      const rows = [];
+      for (const ch of byY) {
+        const lastRow = rows[rows.length - 1];
+        if (lastRow && Math.abs(ch.y - lastRow.yAvg) <= 5.0) {
+          lastRow.items.push(ch);
+          lastRow.yAvg = lastRow.items.reduce((s, x) => s + x.y, 0) / lastRow.items.length;
+        } else {
+          rows.push({ yAvg: ch.y, items: [ch] });
+        }
+      }
+      return rows
+        .map(row => row.items.sort((a, b) => a.x - b.x).map(it => it.str).join(' '))
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function sanitizeKararText(str) {
+      return String(str || '')
+        .replace(/KARAR\s*\/\s*DECISION\s*:?/gi, '')
+        .replace(/Rapor\s*Cevab[ıi]\s*\/\s*Response\s*of\s*the\s*Report\s*:?/gi, '')
+        .replace(/[SŞ]ablon\s*(?:No\s*:?)?/gi, '')
+        .replace(/DOK[ÜU]MAN\s*NO\s*:?/gi, '')
+        .replace(/EPW\.KK\.FR\.\d+/gi, '')
+        .replace(/[İI]LK\s*YAYIN\s*TAR[İI]H[İI]\s*:?/gi, '')
+        .replace(/REV\.?\s*NO\s*:?(?:\s*\/\s*REV\.?\s*TAR[İI]H[İI]\s*:?)?/gi, '')
+        .replace(/SAYFA\s*:?/gi, '')
+        .replace(/\|/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s.,;:/-]+|[\s.,;:/-]+$/g, '')
+        .trim();
+    }
+
+    async function parseMultiPagePdf(arrayBuffer, fileName) {
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const numPages = pdf.numPages;
+
+      const pagesRaw = [];
+      let yOffset = 0;
+      let totalChars = 0;
+
+      const templateNoiseRe = /^([SŞ]ablon(\s*No\s*:?)?|europower|DOK[ÜU]MAN\s*NO\s*:?|EPW\.KK\.FR\.\d+|[İI]LK\s*YAYIN\s*TAR[İI]H[İI]\s*:?|REV\.?\s*NO\s*:?.*|SAYFA\s*:?|UYGUN\s*OLMAYAN\s*[ÜU]R[ÜU]N\s*B[İI]LG[İI]\s*FORMU|Hata\s*Kategorisi\s*\/\s*Error\s*Category\s*:?|Adam\s*-\s*saat|Man\s*-\s*hour|\|)$/i;
+      const headerBandOnlyRe = /^(\d+\/\d+|00\/|100\/|\d{1,2}\.\d{2}\.\d{4}\s*)$/i;
+      const footerLineRe = /(Bu\s*dok[üu]man[ıi]n\s*her\s*hakk|[ÖO]nceden\s*izin\s*al[ıi]nmadan|ü[çc][üu]nc[üu]\s*ki[şs]ilere\s*a[çc][ıi]k\s*tutulmas[ıi]|de[ğg]i[şs]ikli[ğg]e\s*tabidir)/i;
+
+      for (let p = 1; p <= numPages; p++) {
+        const page = await pdf.getPage(p);
+        const viewport = page.getViewport({ scale: 1.0 });
+
+        const vectorDividerX = await detectPageDividerX(page, viewport, viewport.width);
+        const textContent = await page.getTextContent();
+        const vt = viewport.transform;
+
+        const rawItems = textContent.items
+          .map(it => {
+            // Sayfa kenarındaki dikey/döndürülmüş "Şablon No:" gibi etiketleri ele
+            const vx = vt[0] * it.transform[0] + vt[2] * it.transform[1];
+            const vy = vt[1] * it.transform[0] + vt[3] * it.transform[1];
+            const isUpright = Math.abs(vy) <= Math.abs(vx) * 0.15;
+            if (!isUpright) return null;
+
+            const raw = String(it.str || '').normalize('NFC').replace(/\u00a0/g, ' ');
+            const str = raw.replace(/\s+/g, ' ').trim();
+            if (!str.length) return null;
+
+            const pt = applyMat(vt, it.transform[4], it.transform[5]);
+            const fs = Math.hypot(it.transform[0], it.transform[1]) || 9;
+            return {
+              str: str,
+              raw: raw,
+              x: pt[0],
+              localY: pt[1],
+              w: (typeof it.width === 'number' && it.width > 0) ? it.width : 0,
+              fs: fs,
+              yOffset: yOffset,
+              y: yOffset + pt[1],
+              page: p
+            };
+          })
+          .filter(Boolean);
+
+        rawItems.forEach(it => { totalChars += it.str.length; });
+        pagesRaw.push({
+          page: p,
+          width: viewport.width,
+          height: viewport.height,
+          yOffset: yOffset,
+          vectorDividerX: vectorDividerX,
+          rawItems: rawItems
+        });
+
+        yOffset += viewport.height;
+      }
+
+      if (totalChars < 15) {
+        return {
+          raporNo: extractReportNoFromFile(fileName),
+          raporTarihi: '', projeNo: '', seriNo: '', guc: '', gerilim: '',
+          uygunsuzlukTuru: '', tedarikci: '', tespitBirim: '', hataYeri: '',
+          uygunsuzlukNedeni: '', hataliMiktar: '', hataliBirim: '', teknikResimNo: '',
+          kayipIscilik: '', tadilatMaliyeti: '', uygunsuzlukTanimi: '', aciklama: '',
+          karar: '', tespitiYapan: '', tespitiOnaylayan: '',
+          durum: 'Açık', kapanisTarihi: '', aksiyonNotu: '',
+          _numPages: numPages, _isScanned: true
+        };
+      }
+
+      // 1. Geçiş: Altbilgi ve tam genişlik KARAR / Rapor Cevabı satırlarını bulmak için bölünmemiş birleştirme
+      const footerYByPage = {};
+      const unsplitAll = [];
+      for (const pg of pagesRaw) {
+        const unsplit = mergeRawItemsForPage(pg.rawItems, null);
+        let pageFooterY = pg.height + 10;
+        for (const ch of unsplit) {
+          if (footerLineRe.test(ch.str)) pageFooterY = Math.min(pageFooterY, ch.localY - 3);
+        }
+        footerYByPage[pg.page] = pageFooterY;
+        for (const ch of unsplit) {
+          if (ch.localY >= pageFooterY) continue;
+          if (footerLineRe.test(ch.str)) continue;
+          if (templateNoiseRe.test(ch.str)) continue;
+          if (ch.localY < 120 && headerBandOnlyRe.test(ch.str)) continue;
+          unsplitAll.push(ch);
+        }
+      }
+
+      const labelDefs = [
+        { key: 'raporNo', col: 'L', re: /^Rapor\s*No\s*\/\s*Report\s*No\s*:?/i },
+        { key: 'projeNo', col: 'L', re: /^Proje\s*No\s*\/\s*Project\s*No\s*:?/i },
+        { key: 'guc', col: 'L', re: /^G[üu][çc]\s*:\s*Power\s*:?/i },
+        { key: 'raporTarihi', col: 'L', re: /^Rapor\s*Tarihi\s*\/\s*Report\s*Date\s*:?/i },
+        { key: 'tadilatMaliyeti', col: 'L', re: /^Tadilat\s*Maliyeti\s*\/\s*Repair\s*Cost\s*:?/i },
+        { key: 'uygunsuzlukNedeni', col: 'L', re: /^Uygunsuzluk\s*Nedeni\s*\/\s*Nonconformity\s*Cause\s*:?/i },
+        { key: 'uygunsuzlukTuru', col: 'L', re: /^Uygunsuzluk\s*T[üu]r[üu]\s*\/\s*Nonconformity\s*Type\s*:?/i },
+        { key: 'kayipIscilik', col: 'L', re: /^Kay[ıi]p\s*[İI][şs][çc]ilik\s*Saati\s*\/\s*Lost\s*Workmanship\s*Hour\s*:?/i },
+        { key: 'tespitiYapan', col: 'L', re: /^Tespiti\s*Yapan\s*\/\s*Identified\s*By\s*:?/i },
+        { key: 'uygunsuzlukTanimi', col: 'L', re: /^Uygunsuzluk\s*Tan[ıi]m[ıi](?:\s*\/\s*Description\s*of\s*Nonconformity)?\s*:?/i },
+
+        { key: 'tedarikci', col: 'R', re: /^Tedarik[çc]i\s*\/\s*Supplier\s*:?/i },
+        { key: 'seriNo', col: 'R', re: /^Seri\s*No\s*\/\s*Serial\s*No\s*:?/i },
+        { key: 'gerilim', col: 'R', re: /^Gerilim\s*:\s*Voltage\s*:?/i },
+        { key: 'tespitBirim', col: 'R', re: /^Tespit\s*Edilen\s*Birim\s*\/\s*Identifying\s*Department\s*:?/i },
+        { key: 'hataliMiktar', col: 'R', re: /^Hatal[ıi]\s*Miktar\s*\/\s*Defective\s*Qty\s*:?/i },
+        { key: 'hataliBirim', col: 'R', re: /^Hatal[ıi]\s*Birim\s*\/\s*Defec?e?tive\s*Unit\s*:?/i },
+        { key: 'hataYeri', col: 'R', re: /^Hata\s*Yeri\s*\/\s*Nonconformity\s*Location\s*:?/i },
+        { key: 'teknikResimNo', col: 'R', re: /^Teknik\s*Resim\s*No\s*\/\s*Technical\s*Drawing\s*No\s*:?/i },
+        { key: 'tespitiOnaylayan', col: 'R', re: /^Tespiti\s*Onaylayan\s*\/\s*Identification\s*Approved\s*By\s*:?/i },
+        { key: 'aciklama', col: 'R', re: /^A[çc][ıi]klama(?:\s*\/\s*Explanation(?:[\s,]*Remarks)?)?\s*:?/i }
+      ];
+
+      const bottomLabelDefs = [
+        { key: 'karar', re: /^KARAR\s*\/\s*DECISION\s*:?/i },
+        { key: 'raporCevabi', re: /^Rapor\s*Cevab[ıi]\s*\/\s*Response\s*of\s*the\s*Report\s*:?/i }
+      ];
+
+      const bottomAnchors = {};
+      const bottomLabelChunks = new Set();
+      for (const ch of unsplitAll) {
+        for (const def of bottomLabelDefs) {
+          if (!bottomAnchors[def.key] && def.re.test(ch.str)) {
+            const inlineVal = ch.str.replace(def.re, '').trim();
+            bottomAnchors[def.key] = { ...ch, inlineVal };
+            bottomLabelChunks.add(ch);
+            break;
+          }
+        }
+      }
+
+      const kararCandidates = [bottomAnchors.karar, bottomAnchors.raporCevabi].filter(Boolean);
+      const kararY = kararCandidates.length ? Math.min(...kararCandidates.map(a => a.y)) : yOffset;
+
+      // Vektör orta çizgi bulunamazsa eşli sol/sağ etiket merkezlerinin ortanca noktasını kullan
+      const tempAnchors = {};
+      for (const ch of unsplitAll) {
+        for (const def of labelDefs) {
+          if (!tempAnchors[def.key] && def.re.test(ch.str)) {
+            tempAnchors[def.key] = ch;
+            break;
+          }
+        }
+      }
+
+      const labelPairs = [
+        ['raporNo', 'tedarikci'],
+        ['projeNo', 'seriNo'],
+        ['guc', 'gerilim'],
+        ['raporTarihi', 'tespitBirim'],
+        ['tadilatMaliyeti', 'hataliMiktar'],
+        ['uygunsuzlukNedeni', 'hataliBirim'],
+        ['uygunsuzlukTuru', 'hataYeri'],
+        ['kayipIscilik', 'teknikResimNo'],
+        ['tespitiYapan', 'tespitiOnaylayan'],
+        ['uygunsuzlukTanimi', 'aciklama']
+      ];
+
+      const pairMids = [];
+      for (const [lk, rk] of labelPairs) {
+        const la = tempAnchors[lk];
+        const ra = tempAnchors[rk];
+        if (la && ra && la.page === ra.page && Math.abs(la.localY - ra.localY) < 15) {
+          pairMids.push((la.xCenter + ra.xCenter) / 2);
+        }
+      }
+      pairMids.sort((a, b) => a - b);
+      const medianPairMid = pairMids.length ? pairMids[Math.floor(pairMids.length / 2)] : null;
+
+      // Sayfa bazında kesin dikey ayırıcı çizgi (ör. A4 dikey şablonda x ≈ 301 pt)
+      const pageDividers = {};
+      const page1VectorDiv = pagesRaw[0] ? pagesRaw[0].vectorDividerX : null;
+      for (const pg of pagesRaw) {
+        let divX = pg.vectorDividerX || page1VectorDiv || medianPairMid || (pg.width * 0.50);
+        divX = Math.max(pg.width * 0.30, Math.min(pg.width * 0.70, divX));
+        pageDividers[pg.page] = divX;
+      }
+
+      // 2. Geçiş: Orta çizgiyi ASLA geçmeden sütun kilitli metin birleştirme
+      const allColChunks = [];
+      for (const pg of pagesRaw) {
+        const divX = pageDividers[pg.page];
+        const pgChunks = mergeRawItemsForPage(pg.rawItems, divX);
+        const pageFooterY = footerYByPage[pg.page];
+
+        for (const ch of pgChunks) {
+          if (ch.localY >= pageFooterY) continue;
+          if (ch.y >= kararY - 3) continue;
+          if (footerLineRe.test(ch.str)) continue;
+          if (templateNoiseRe.test(ch.str)) continue;
+          if (ch.localY < 120 && headerBandOnlyRe.test(ch.str)) continue;
+          allColChunks.push(ch);
+        }
+      }
+
+      const anchors = {};
+      const labelChunkSet = new Set();
+      for (const ch of allColChunks) {
+        for (const def of labelDefs) {
+          if (!anchors[def.key] && def.re.test(ch.str)) {
+            const inlineVal = ch.str.replace(def.re, '').trim();
+            anchors[def.key] = { ...ch, def, inlineVal };
+            labelChunkSet.add(ch);
+            break;
+          }
+        }
+      }
+
+      const valueChunks = allColChunks.filter(ch => !labelChunkSet.has(ch));
+
+      function extractColumnFields(colKey) {
+        const targetSide = colKey === 'L' ? 0 : 1;
+        const colAnchors = Object.values(anchors)
+          .filter(a => a.def.col === colKey && a.def.key !== 'uygunsuzlukTanimi' && a.def.key !== 'aciklama')
+          .sort((a, b) => a.y - b.y);
+
+        const bottomStop = colKey === 'L'
+          ? (anchors.uygunsuzlukTanimi ? anchors.uygunsuzlukTanimi.y : kararY)
+          : (anchors.aciklama ? anchors.aciklama.y : kararY);
+
+        const res = {};
+        for (let i = 0; i < colAnchors.length; i++) {
+          const cur = colAnchors[i];
+          const nextY = (i + 1 < colAnchors.length) ? colAnchors[i + 1].y : bottomStop;
+          const yMin = cur.y - 6;
+          const yMax = nextY - 5;
+
+          const matched = valueChunks.filter(ch =>
+            ((ch.xCenter < pageDividers[ch.page]) === (targetSide === 0)) &&
+            ch.y >= yMin && ch.y <= yMax
+          );
+
+          const parts = [];
+          if (cur.inlineVal) parts.push(cur.inlineVal);
+          const joined = sortAndJoinColumn(matched);
+          if (joined) parts.push(joined);
+          res[cur.def.key] = parts.join(' ').trim();
+        }
+        return res;
+      }
+
+      const leftData = extractColumnFields('L');
+      const rightData = extractColumnFields('R');
+
+      const tanimAnchor = anchors.uygunsuzlukTanimi;
+      const aciklamaAnchor = anchors.aciklama;
+
+      let uygunsuzlukTanimi = '';
+      let aciklama = '';
+
+      const isStackedVertically = tanimAnchor && aciklamaAnchor &&
+        (aciklamaAnchor.y - tanimAnchor.y > 40) &&
+        (aciklamaAnchor.xCenter < pageDividers[aciklamaAnchor.page]);
+
+      if (isStackedVertically) {
+        uygunsuzlukTanimi = sortAndJoinColumn(
+          valueChunks.filter(ch =>
+            ch.y >= tanimAnchor.y - 4 &&
+            ch.y < aciklamaAnchor.y - 4 &&
+            !/^[,.;:|]+$/.test(ch.str)
+          )
+        );
+        aciklama = sortAndJoinColumn(
+          valueChunks.filter(ch =>
+            ch.y >= aciklamaAnchor.y - 4 &&
+            ch.y < kararY - 3 &&
+            !/^[,.;:|]+$/.test(ch.str)
+          )
+        );
+      } else {
+        // Standart yan yana düzen (tek veya çok sayfalı): sol kutu tamamen Uygunsuzluk Tanımı, sağ kutu tamamen Açıklama
+        const tanimStartY = tanimAnchor
+          ? tanimAnchor.y - 4
+          : (aciklamaAnchor ? aciklamaAnchor.y - 4 : (anchors.tespitiYapan ? anchors.tespitiYapan.y + 20 : 0));
+        const aciklamaStartY = aciklamaAnchor
+          ? aciklamaAnchor.y - 4
+          : tanimStartY;
+
+        const leftBodyChunks = valueChunks.filter(ch =>
+          ch.y >= tanimStartY &&
+          ch.y < kararY - 3 &&
+          ch.xCenter < pageDividers[ch.page] &&
+          !/^[,.;:|]+$/.test(ch.str)
+        );
+        const rightBodyChunks = valueChunks.filter(ch =>
+          ch.y >= aciklamaStartY &&
+          ch.y < kararY - 3 &&
+          ch.xCenter >= pageDividers[ch.page] &&
+          !/^[,.;:|]+$/.test(ch.str)
+        );
+
+        uygunsuzlukTanimi = sortAndJoinColumn(leftBodyChunks);
+        aciklama = sortAndJoinColumn(rightBodyChunks);
+      }
+
+      if (tanimAnchor && tanimAnchor.inlineVal) {
+        uygunsuzlukTanimi = (tanimAnchor.inlineVal + ' ' + uygunsuzlukTanimi).replace(/\s+/g, ' ').trim();
+      }
+      if (aciklamaAnchor && aciklamaAnchor.inlineVal) {
+        aciklama = (aciklamaAnchor.inlineVal + ' ' + aciklama).replace(/\s+/g, ' ').trim();
+      }
+
+      // KARAR / RAPOR CEVABI (bölünmemiş akıştan al ve şablon gürültüsünü temizle)
+      const kararParts = [];
+      if (bottomAnchors.karar && bottomAnchors.karar.inlineVal) kararParts.push(bottomAnchors.karar.inlineVal);
+      if (bottomAnchors.raporCevabi && bottomAnchors.raporCevabi.inlineVal) kararParts.push(bottomAnchors.raporCevabi.inlineVal);
+
+      const kararValueChunks = unsplitAll.filter(ch =>
+        !bottomLabelChunks.has(ch) && ch.y >= kararY - 5
+      );
+      const kararBody = sortAndJoinColumn(kararValueChunks);
+      if (kararBody) kararParts.push(kararBody);
+      const kararText = sanitizeKararText(kararParts.join(' '));
+
+      const data = {
+        ...leftData,
+        ...rightData,
+        uygunsuzlukTanimi,
+        aciklama,
+        karar: kararText,
+        _numPages: numPages,
+        _isScanned: false
+      };
+
+      if (!data.raporNo) data.raporNo = extractReportNoFromFile(fileName);
+      return normalizeRecord(data);
+    }
+
+    function extractReportNoFromFile(fileName) {
+      if (!fileName) return '';
+      const m = fileName.match(/GTR-[A-Z0-9-]+/i);
+      return m ? m[0].toUpperCase() : '';
+    }
+
+    function stripBilingual(val) {
+      if (!val) return '';
+      return val.split('/')[0].replace(/\.+$/, '').trim();
+    }
+
+    function toTitleCaseTR(str) {
+      if (!str) return '';
+      if (str !== str.toLocaleUpperCase('tr-TR')) return str;
+      return str.toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, l => l.toLocaleUpperCase('tr-TR'));
+    }
+
+    function normalizeRecord(r) {
+      if (r.raporTarihi) {
+        const m = r.raporTarihi.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+        if (m) r.raporTarihi = m[1].padStart(2, '0') + '.' + m[2].padStart(2, '0') + '.' + m[3];
+      }
+      if (r.gerilim) {
+        r.gerilim = r.gerilim.replace(/\s*kv/i, ' kV').replace(/\s+/g, ' ').trim();
+      }
+
+      const turLow = stripBilingual(r.uygunsuzlukTuru).toLocaleLowerCase('tr-TR');
+      if (turLow.includes('dahil')) r.uygunsuzlukTuru = 'Dahili';
+      else if (turLow.includes('haric')) r.uygunsuzlukTuru = 'Harici';
+      else r.uygunsuzlukTuru = toTitleCaseTR(stripBilingual(r.uygunsuzlukTuru));
+
+      r.hataliBirim = toTitleCaseTR(stripBilingual(r.hataliBirim));
+      r.hataYeri = toTitleCaseTR(stripBilingual(r.hataYeri));
+      r.uygunsuzlukNedeni = toTitleCaseTR(stripBilingual(r.uygunsuzlukNedeni));
+      r.tespitiYapan = toTitleCaseTR(r.tespitiYapan);
+      r.tespitiOnaylayan = toTitleCaseTR(r.tespitiOnaylayan);
+
+      const kararClean = stripBilingual(sanitizeKararText(r.karar));
+      const kararLow = kararClean.toLocaleLowerCase('tr-TR');
+      if (kararLow === 'ret' || kararLow === 'red') r.karar = 'Red';
+      else if (kararLow.includes('bildirim')) r.karar = 'Bildirim';
+      else if (kararLow.includes('iade')) r.karar = 'İade';
+      else if (kararLow.includes('tadilat')) r.karar = 'Tadilat';
+      else if (kararLow.includes('şartlı kabul') || kararLow.includes('sartli kabul')) r.karar = 'Şartlı Kabul';
+      else r.karar = toTitleCaseTR(kararClean);
+
+      if (r.kayipIscilik) {
+        const num = r.kayipIscilik.match(/\d+([.,]\d+)?/);
+        r.kayipIscilik = num ? num[0] : '';
+      }
+
+      r.durum = 'Açık';
+      r.kapanisTarihi = '';
+      r.aksiyonNotu = '';
+      return r;
+    }
+
+    function renderPreview() {
+      const card = document.getElementById('previewCard');
+      const tbody = document.getElementById('previewBody');
+      if (!parsedQueue.length) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      tbody.innerHTML = parsedQueue.map((r, i) => {
+        const isDup = existingReportSet.has((r.raporNo || '').trim().toUpperCase());
+        return `<tr>
+          <td><button class="btn btn-secondary btn-sm" onclick="removePreview(${i})">Sil</button></td>
+          <td>
+            <input class="cell-input" value="${escapeAttr(r.raporNo)}" onchange="updateQueue(${i},'raporNo',this.value)">
+            <div>
+              <span class="badge-pill badge-pages">${r._numPages || 1} sayfa</span>
+              ${isDup ? '<span class="badge-pill badge-dup">Tabloda Mevcut</span>' : ''}
+              ${r._isScanned ? '<span class="badge-pill badge-warn">Taranmış PDF</span>' : ''}
+            </div>
+          </td>
+          <td><input class="cell-input" value="${escapeAttr(r.raporTarihi)}" onchange="updateQueue(${i},'raporTarihi',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.projeNo)}" onchange="updateQueue(${i},'projeNo',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.seriNo)}" onchange="updateQueue(${i},'seriNo',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.guc)}" onchange="updateQueue(${i},'guc',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.gerilim)}" onchange="updateQueue(${i},'gerilim',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.uygunsuzlukTuru)}" onchange="updateQueue(${i},'uygunsuzlukTuru',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.tedarikci)}" onchange="updateQueue(${i},'tedarikci',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.tespitBirim)}" onchange="updateQueue(${i},'tespitBirim',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.hataYeri)}" onchange="updateQueue(${i},'hataYeri',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.uygunsuzlukNedeni)}" onchange="updateQueue(${i},'uygunsuzlukNedeni',this.value)"></td>
+          <td><input class="cell-input" style="min-width:58px" value="${escapeAttr(r.hataliMiktar)}" onchange="updateQueue(${i},'hataliMiktar',this.value)"></td>
+          <td><input class="cell-input" style="min-width:68px" value="${escapeAttr(r.hataliBirim)}" onchange="updateQueue(${i},'hataliBirim',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.teknikResimNo)}" onchange="updateQueue(${i},'teknikResimNo',this.value)"></td>
+          <td><input class="cell-input" style="min-width:58px" value="${escapeAttr(r.kayipIscilik)}" onchange="updateQueue(${i},'kayipIscilik',this.value)"></td>
+          <td><input class="cell-input" style="min-width:75px" value="${escapeAttr(r.tadilatMaliyeti)}" onchange="updateQueue(${i},'tadilatMaliyeti',this.value)"></td>
+          <td><input class="cell-input" style="min-width:75px" value="${escapeAttr(r.karar)}" onchange="updateQueue(${i},'karar',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.tespitiYapan)}" onchange="updateQueue(${i},'tespitiYapan',this.value)"></td>
+          <td><input class="cell-input" value="${escapeAttr(r.tespitiOnaylayan)}" onchange="updateQueue(${i},'tespitiOnaylayan',this.value)"></td>
+          <td><textarea class="cell-textarea" onchange="updateQueue(${i},'uygunsuzlukTanimi',this.value)">${escapeHtml(r.uygunsuzlukTanimi)}</textarea></td>
+          <td><textarea class="cell-textarea" onchange="updateQueue(${i},'aciklama',this.value)">${escapeHtml(r.aciklama)}</textarea></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateQueue(idx, field, val) {
+      parsedQueue[idx][field] = val.trim();
+      if (field === 'raporNo') renderPreview();
+    }
+
+    function removePreview(idx) {
+      parsedQueue.splice(idx, 1);
+      renderPreview();
+    }
+
+    function clearPreview() {
+      parsedQueue = [];
+      document.getElementById('parseStatus').textContent = '';
+      renderPreview();
+    }
+
+    async function saveToSheet() {
+      if (!parsedQueue.length) return;
+      const btn = document.getElementById('saveBtn');
+      const statusEl = document.getElementById('parseStatus');
+
+      const toSend = parsedQueue.filter(r => !existingReportSet.has((r.raporNo || '').trim().toUpperCase()));
+      if (!toSend.length) {
+        showToast('Listedeki tüm kayıtlar zaten tabloda mevcut.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Aktarılıyor...';
+
+      const payload = toSend.map(r => {
+        const clean = { ...r };
+        delete clean._numPages;
+        delete clean._isScanned;
+        return clean;
+      });
+
+      try {
+        const res = await apiAddRecords(payload);
+        let msg = (res.addedCount || 0) + ' yeni kayıt Google E-Tabloya aktarıldı.';
+        if (res.skipped && res.skipped.length) {
+          msg += ' Atlanan: ' + res.skipped.join(', ');
+        }
+        showToast(msg, 'success');
+        statusEl.style.color = '#047857';
+        statusEl.textContent = msg;
+        parsedQueue = [];
+        renderPreview();
+        await loadRecords();
+      } catch (err) {
+        showToast('Aktarım hatası: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Google E-Tabloya Aktar';
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/'/g, '&#39;');
+    }
+  </script>
+
+<script>
+// === PORTAL INTEGRATION PATCH (MODÜL 4: UYGUNSUZLUK TAKİP — RAPOR NO ANAHTARLI) ===
+window.__onPortalRefresh = function() {
+  loadRecords();
+};
+
+apiGetRecords = async function() {
+  return await __portalCall('uyg_get', {});
+};
+
+apiAddRecords = async function(records) {
+  return await __portalCall('uyg_add', { records: records });
+};
+
+apiUpdateStatus = async function(rowIndex, durum, kapanisTarihi, aksiyonNotu) {
+  var rec = existingRecords.find(function(r){ return r.rowIndex === rowIndex; });
+  var raporNo = rec ? rec.raporNo : '';
+  return await __portalCall('uyg_update', {
+    raporNo: raporNo,
+    rowIndex: rowIndex,
+    durum: durum,
+    kapanisTarihi: kapanisTarihi,
+    aksiyonNotu: aksiyonNotu
+  });
+};
+</script>
+
+</body>
+</html>

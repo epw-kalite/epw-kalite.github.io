@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Proses Kalite Kontrol</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'" />
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --ok-border: #86efac;
+      --warn: #a16207;
+      --warn-bg: #fef3c7;
+      --warn-border: #fcd34d;
+      --orange: #9a3412;
+      --orange-bg: #fed7aa;
+      --orange-border: #fb923c;
+      --info: #084298;
+      --info-bg: #cfe2ff;
+      --info-border: #6ea8fe;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 10px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 96px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; flex-direction: column; }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+    .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+    .operator-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      max-width: 185px;
+    }
+
+    .operator-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+    .operator-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .container { max-width: 640px; margin: 0 auto; padding: 16px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .serial-search-wrap { position: relative; }
+
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      outline: none;
+    }
+
+    .input:focus {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .serial-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 25;
+      display: none;
+    }
+
+    .serial-dropdown.open { display: block; }
+
+    .serial-option {
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .serial-option:last-child { border-bottom: none; }
+    .serial-option:hover { background: var(--primary-soft); color: var(--primary); }
+    .serial-option.new-opt { color: var(--primary); font-weight: 600; background: #f8fbff; }
+
+    .active-serial-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .active-serial-info { font-size: 13px; color: #1e3a8a; }
+    .active-serial-info strong { font-size: 15px; color: var(--primary); }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .mode-tab.active .count-pill { background: var(--primary-soft); color: var(--primary); }
+
+    .dept-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .dept-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 14px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 92px;
+    }
+
+    .dept-name { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+    .dept-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--text-muted); }
+
+    .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+    .badge-neutral { background: #f1f5f9; color: #475569; }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-orange { background: var(--orange-bg); color: var(--orange); }
+    .badge-info { background: var(--info-bg); color: var(--info); }
+
+    .dept-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .dept-title-lg { font-size: 17px; font-weight: 700; }
+
+    .group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 18px 2px 8px;
+    }
+
+    .group-title:first-child { margin-top: 2px; }
+
+    .item-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .item-card.staged-ok { border-color: var(--ok-border); background: #f6fef9; }
+    .item-card.staged-warn { border-color: var(--warn-border); background: #fffdf4; }
+
+    .item-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .item-label { font-size: 14px; font-weight: 600; color: var(--text); }
+
+    .current-state {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      max-width: 52%;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .current-state.empty { background: #f1f5f9; color: #64748b; }
+    .current-state.ok { background: var(--ok-bg); color: var(--ok); }
+    .current-state.warn { background: var(--warn-bg); color: var(--warn); }
+    .current-state.no_res { background: var(--info-bg); color: var(--info); }
+    .current-state.filled { background: #e0f2fe; color: #0369a1; }
+
+    .choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .choice-btn {
+      padding: 11px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .choice-btn.ok.selected { background: var(--ok-bg); border-color: #22c55e; color: var(--ok); }
+    .choice-btn.warn.selected { background: var(--warn-bg); border-color: #f59e0b; color: var(--warn); }
+    .choice-btn.orange.selected { background: var(--orange-bg); border-color: #f97316; color: var(--orange); }
+    .choice-btn.info.selected { background: var(--info-bg); border-color: #3b82f6; color: var(--info); }
+
+    .info-hint {
+      font-size: 12px;
+      color: var(--info);
+      background: #eef5ff;
+      border: 1px solid var(--info-border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      margin-bottom: 12px;
+    }
+
+    .note-box { margin-top: 10px; }
+
+    .textarea {
+      width: 100%;
+      min-height: 74px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 16px;
+      border: 1.5px solid var(--warn-border);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      resize: vertical;
+      outline: none;
+    }
+
+    .textarea.orange-border { border-color: var(--orange-border); }
+
+    .numeric-row { display: flex; gap: 8px; align-items: stretch; }
+    .numeric-row .input { flex: 1; min-width: 0; font-weight: 600; }
+
+    .unit-toggle { display: flex; background: #e2e8f0; padding: 3px; border-radius: var(--radius-sm); flex-shrink: 0; }
+
+    .unit-btn {
+      border: none;
+      background: transparent;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .unit-btn.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1); }
+
+    .seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+
+    .seg-btn {
+      padding: 12px 8px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .seg-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+    .phase-sub { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 999px; }
+    .phase-sub.empty { background: #e2e8f0; color: #64748b; }
+    .phase-sub.ok { background: var(--ok-bg); color: var(--ok); }
+    .phase-sub.no_res { background: var(--info-bg); color: var(--info); }
+    .phase-sub.warn { background: var(--orange-bg); color: var(--orange); }
+
+    .note-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .save-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+      transform: translateY(110%);
+      transition: transform 0.22s ease;
+    }
+
+    .save-bar.visible { transform: translateY(0); }
+
+    .save-bar-inner { max-width: 640px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+    .save-bar-inner .btn-primary { flex: 1; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+    .modal-desc { font-size: 13px; color: var(--text-muted); margin: 0 0 16px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: #15803d; }
+    .toast.error { background: #b91c1c; }
+
+    .loader-inline {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 28px;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .hidden { display: none !important; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+
+<script>
+(function(){
+  try { window.localStorage.setItem('__epw_t','1'); window.localStorage.removeItem('__epw_t'); } catch(e) {
+    try {
+      var __mem = {};
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        value: {
+          getItem: function(k){ return Object.prototype.hasOwnProperty.call(__mem, k) ? __mem[k] : null; },
+          setItem: function(k, v){ __mem[String(k)] = String(v); },
+          removeItem: function(k){ delete __mem[k]; },
+          clear: function(){ __mem = {}; }
+        }
+      });
+    } catch(e2) {}
+  }
+  window.__PORTAL_USER = "";
+  window.__portalPending = {};
+  window.addEventListener("message", function(ev) {
+    var d = ev.data;
+    if (!d || typeof d !== "object") return;
+    if (d.__portalRpcResp && window.__portalPending[d.reqId]) {
+      var cb = window.__portalPending[d.reqId];
+      delete window.__portalPending[d.reqId];
+      if (d.error) cb.reject(new Error(d.error));
+      else cb.resolve(d.result);
+    } else if (d.__portalEvent === "setUser") {
+      window.__PORTAL_USER = d.user || "";
+      if (typeof window.__onPortalUserUpdate === "function") window.__onPortalUserUpdate(window.__PORTAL_USER);
+    } else if (d.__portalEvent === "refresh") {
+      if (typeof window.__onPortalRefresh === "function") window.__onPortalRefresh();
+    }
+  });
+  window.__portalCall = function(action, payload) {
+    return new Promise(function(resolve, reject) {
+      var reqId = "rpc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      window.__portalPending[reqId] = { resolve: resolve, reject: reject };
+      window.parent.postMessage({ __portalRpcReq: true, reqId: reqId, action: action, payload: payload || {} }, "*");
+      setTimeout(function() {
+        if (window.__portalPending[reqId]) {
+          delete window.__portalPending[reqId];
+          reject(new Error("Portal yanıt zaman aşımı"));
+        }
+      }, 35000);
+    });
+  };
+})();
+</script>
+
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-title">Proses Kalite Kontrol</span>
+        <span class="brand-sub">Üretim Sahası Takip Sistemi</span>
+      </div>
+      <button type="button" class="operator-chip" onclick="openOperatorModal()">
+        <span class="operator-dot"></span>
+        <span class="operator-name" id="operatorNameLabel">Giriş Yap</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <label class="label" for="serialInput">Transformatör Seri No</label>
+      <div class="serial-search-wrap">
+        <input type="text" id="serialInput" class="input" placeholder="Seri No arayın veya yeni yazın..." autocomplete="off" />
+        <div id="serialDropdown" class="serial-dropdown"></div>
+      </div>
+
+      <div id="activeSerialBar" class="active-serial-bar hidden">
+        <div class="active-serial-info">
+          Aktif Seri No: <strong id="activeSerialText"></strong>
+        </div>
+        <button type="button" class="btn-ghost" onclick="refreshCurrentSerial()">Yenile</button>
+      </div>
+    </section>
+
+    <div id="initialLoader" class="loader-inline">
+      <div class="spinner"></div>
+      <span>E-tabloya bağlanılıyor...</span>
+    </div>
+
+    <div id="workspaceArea" class="hidden">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" id="tabCheckup" onclick="switchMode('checkup')">Proses Kontrol</button>
+        <button type="button" class="mode-tab" id="tabNotes" onclick="switchMode('notes')">
+          Notlar <span class="count-pill" id="notesCountPill">0</span>
+        </button>
+      </div>
+
+      <div id="serialLoader" class="loader-inline hidden">
+        <div class="spinner"></div>
+        <span>Seri No durumu çekiliyor...</span>
+      </div>
+
+      <section id="viewCheckup">
+        <div id="bridge3PlacementCard" class="card hidden" style="border-color:#c7d2fe;background:#eef2ff;"></div>
+        <div id="deptGridView" class="dept-grid"></div>
+        <div id="deptDetailView" class="hidden">
+          <div class="dept-header">
+            <button type="button" class="back-btn" onclick="closeDepartment()">← Bölümler</button>
+            <div class="dept-title-lg" id="activeDeptTitle"></div>
+          </div>
+          <div id="deptBody"></div>
+        </div>
+      </section>
+
+      <section id="viewNotes" class="hidden">
+        <div class="card">
+          <label class="label" for="newNoteInput">Seri No İçin Yeni Not</label>
+          <textarea id="newNoteInput" class="textarea" style="border-color: var(--border); margin-bottom: 10px;" placeholder="Bu seri no için notunuzu yazın..."></textarea>
+          <button type="button" class="btn-primary" id="addNoteBtn" onclick="submitNote()">Notu Kaydet</button>
+        </div>
+        <div id="notesList"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="saveBar" class="save-bar">
+    <div class="save-bar-inner">
+      <button type="button" class="btn-ghost" onclick="clearStaged()">Temizle</button>
+      <button type="button" class="btn-primary" id="saveStagedBtn" onclick="submitStagedUpdates()">Kaydet</button>
+    </div>
+  </div>
+
+  <div id="operatorModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2 class="modal-title">Operatör Girişi</h2>
+      <p class="modal-desc">İşleme başlamadan önce sicil numaranızı veya adınızı giriniz.</p>
+      <input type="text" id="operatorInput" class="input" placeholder="Sicil No / İsim" style="margin-bottom: 14px;" />
+      <button type="button" class="btn-primary" onclick="confirmOperator()">Devam Et</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SCRIPT_URL = 'PORTAL_RPC';
+    const STORAGE_KEY_OP = 'pkk_operator_v1';
+    const IS_GAS_WEBAPP = typeof window.google !== 'undefined' && google.script && google.script.run;
+
+    const state = {
+      operator: (function(){ try { return localStorage.getItem(STORAGE_KEY_OP) || ''; } catch(e) { return ''; } })(),
+      departments: [],
+      serials: [],
+      activeSerial: '',
+      serialData: null,
+      mode: 'checkup',
+      activeDeptId: null,
+      staged: {},
+      bobin: { rumuz: '', group: 'AG', col: null, status: null, resistanceDone: null, note: '' },
+      busy: false
+    };
+
+    function runGas_(fnName, arg) {
+      return new Promise(function (resolve, reject) {
+        const runner = google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok === false) reject(new Error(res.error || 'İşlem başarısız.'));
+            else resolve(res);
+          })
+          .withFailureHandler(function (err) {
+            reject(new Error((err && err.message) || String(err)));
+          });
+        if (arg !== undefined) runner[fnName](arg);
+        else runner[fnName]();
+      });
+    }
+
+    async function apiGet(params) {
+      if (IS_GAS_WEBAPP) {
+        if (params.action === 'init') return runGas_('clientInit');
+        if (params.action === 'status') return runGas_('clientStatus', params.serial);
+      }
+      const qs = new URLSearchParams(Object.assign({ _t: Date.now() }, params || {}));
+      const resp = await fetch(SCRIPT_URL + '?' + qs.toString(), { method: 'GET', redirect: 'follow' });
+      if (!resp.ok) throw new Error('Sunucu hatası (' + resp.status + ')');
+      const data = await resp.json();
+      if (data.ok === false) throw new Error(data.error || 'İşlem başarısız.');
+      return data;
+    }
+
+    async function apiPost(payload) {
+      if (IS_GAS_WEBAPP) {
+        if (payload.action === 'saveCheckup') return runGas_('clientSaveCheckup', payload);
+        if (payload.action === 'addNote') return runGas_('clientAddNote', payload);
+      }
+      const resp = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) throw new Error('Sunucu hatası (' + resp.status + ')');
+      const data = await resp.json();
+      if (data.ok === false) throw new Error(data.error || 'Kayıt başarısız.');
+      return data;
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      updateOperatorUI();
+      setupSerialSearch();
+      if (!state.operator) openOperatorModal();
+
+      try {
+        const res = await apiGet({ action: 'init' });
+        state.departments = res.departments || [];
+        state.serials = res.serials || [];
+        document.getElementById('initialLoader').classList.add('hidden');
+      } catch (err) {
+        document.getElementById('initialLoader').innerHTML =
+          '<span style="color:#b91c1c;">Bağlantı hatası: ' + escapeHtml(err.message || err) + '</span>';
+      }
+    });
+
+    function updateOperatorUI() {
+      document.getElementById('operatorNameLabel').textContent = state.operator || 'Giriş Yap';
+    }
+
+    function openOperatorModal() {
+      const modal = document.getElementById('operatorModal');
+      const input = document.getElementById('operatorInput');
+      input.value = state.operator;
+      modal.classList.add('open');
+      setTimeout(function () { input.focus(); }, 100);
+    }
+
+    function confirmOperator() {
+      const val = document.getElementById('operatorInput').value.trim();
+      if (!val) { showToast('Lütfen sicil no veya isim giriniz.', 'error'); return; }
+      state.operator = val;
+      try { localStorage.setItem(STORAGE_KEY_OP, val); } catch(e) {}
+      updateOperatorUI();
+      document.getElementById('operatorModal').classList.remove('open');
+    }
+
+    document.getElementById('operatorInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') confirmOperator();
+    });
+
+    function setupSerialSearch() {
+      const input = document.getElementById('serialInput');
+      const dd = document.getElementById('serialDropdown');
+      input.addEventListener('focus', function () { renderSerialDropdown(input.value); });
+      input.addEventListener('input', function () { renderSerialDropdown(input.value); });
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.serial-search-wrap')) dd.classList.remove('open');
+      });
+    }
+
+    function renderSerialDropdown(query) {
+      const dd = document.getElementById('serialDropdown');
+      const q = String(query || '').trim();
+      const qLower = q.toLowerCase();
+      const matches = state.serials.filter(function (s) {
+        return !qLower || s.toLowerCase().indexOf(qLower) !== -1;
+      });
+      const exactExists = state.serials.some(function (s) { return s.toLowerCase() === qLower; });
+
+      let html = '';
+      if (q && !exactExists) {
+        html +=
+          '<div class="serial-option new-opt" data-serial="' + escapeHtml(q) + '" onclick="selectSerial(this.dataset.serial)">' +
+            '<span>+ "' + escapeHtml(q) + '" Yeni Seri No Olarak Ekle</span>' +
+          '</div>';
+      }
+      if (matches.length === 0 && !q) {
+        html += '<div class="serial-option" style="color:var(--text-muted);cursor:default;">Henüz kayıtlı Seri No yok. Yazarak ekleyebilirsiniz.</div>';
+      } else {
+        matches.slice(0, 40).forEach(function (s) {
+          html +=
+            '<div class="serial-option" data-serial="' + escapeHtml(s) + '" onclick="selectSerial(this.dataset.serial)">' +
+              '<span>' + escapeHtml(s) + '</span>' +
+              '<span style="font-size:11px;color:var(--text-muted);">Seç</span>' +
+            '</div>';
+        });
+      }
+      dd.innerHTML = html;
+      dd.classList.add('open');
+    }
+
+    function selectSerial(serialNo) {
+      const clean = String(serialNo || '').trim();
+      if (!clean) return;
+      document.getElementById('serialInput').value = clean;
+      document.getElementById('serialDropdown').classList.remove('open');
+
+      state.activeSerial = clean;
+      state.activeDeptId = null;
+      state.staged = {};
+      resetBobinForm();
+      updateSaveBar();
+
+      document.getElementById('activeSerialText').textContent = clean;
+      document.getElementById('activeSerialBar').classList.remove('hidden');
+      document.getElementById('workspaceArea').classList.remove('hidden');
+      fetchSerialStatus(clean);
+    }
+
+    function refreshCurrentSerial() {
+      if (state.activeSerial) fetchSerialStatus(state.activeSerial);
+    }
+
+    async function fetchSerialStatus(serialNo) {
+      document.getElementById('serialLoader').classList.remove('hidden');
+      document.getElementById('viewCheckup').classList.add('hidden');
+      document.getElementById('viewNotes').classList.add('hidden');
+      try {
+        const res = await apiGet({ action: 'status', serial: serialNo });
+        state.serialData = res;
+        document.getElementById('serialLoader').classList.add('hidden');
+        renderAllForSerial();
+      } catch (err) {
+        document.getElementById('serialLoader').classList.add('hidden');
+        showToast('Veri alınamadı: ' + (err.message || err), 'error');
+      }
+    }
+
+    function switchMode(mode) {
+      state.mode = mode;
+      document.getElementById('tabCheckup').classList.toggle('active', mode === 'checkup');
+      document.getElementById('tabNotes').classList.toggle('active', mode === 'notes');
+      document.getElementById('viewCheckup').classList.toggle('hidden', mode !== 'checkup');
+      document.getElementById('viewNotes').classList.toggle('hidden', mode !== 'notes');
+      updateSaveBar();
+    }
+
+    function renderAllForSerial() {
+      const notes = (state.serialData && state.serialData.notes) || [];
+      document.getElementById('notesCountPill').textContent = notes.length;
+      renderDeptGrid();
+      renderNotesList();
+      if (state.activeDeptId) {
+        renderActiveDept();
+      } else {
+        document.getElementById('deptGridView').classList.remove('hidden');
+        document.getElementById('deptDetailView').classList.add('hidden');
+      }
+      switchMode(state.mode);
+    }
+
+    function renderDeptGrid() {
+      const cells = (state.serialData && state.serialData.cells) || {};
+      const grid = document.getElementById('deptGridView');
+      let html = '';
+      state.departments.forEach(function (dept) {
+        const total = dept.items.length;
+        let okCount = 0;
+        let noResCount = 0;
+        let warnCount = 0;
+        dept.items.forEach(function (it) {
+          const c = cells[it.col];
+          if (!c || c.state === 'empty') return;
+          if (c.state === 'warn') warnCount++;
+          else if (c.state === 'no_res') noResCount++;
+          else okCount++;
+        });
+        let badgeHtml = '<span class="badge badge-neutral">' + (okCount + noResCount + warnCount) + ' / ' + total + '</span>';
+        if (warnCount > 0) {
+          const wCls = dept.id === 'bobin_sarim' ? 'badge-orange' : 'badge-warn';
+          badgeHtml = '<span class="badge ' + wCls + '">' + warnCount + ' Problem</span>';
+        } else if (noResCount > 0) {
+          badgeHtml = '<span class="badge badge-info">' + noResCount + ' Direnç Yok</span>';
+        } else if (okCount === total && total > 0) {
+          badgeHtml = '<span class="badge badge-ok">Tamam</span>';
+        }
+
+        html +=
+          '<button type="button" class="dept-card" data-dept="' + escapeHtml(dept.id) + '" onclick="openDepartment(this.dataset.dept)">' +
+            '<div class="dept-name">' + escapeHtml(dept.name) + '</div>' +
+            '<div class="dept-meta"><span>' + total + ' madde</span>' + badgeHtml + '</div>' +
+          '</button>';
+      });
+      grid.innerHTML = html;
+    }
+
+    function openDepartment(deptId) {
+      state.activeDeptId = deptId;
+      state.staged = {};
+      resetBobinForm();
+      renderActiveDept();
+      updateSaveBar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeDepartment() {
+      state.activeDeptId = null;
+      state.staged = {};
+      resetBobinForm();
+      document.getElementById('deptDetailView').classList.add('hidden');
+      document.getElementById('deptGridView').classList.remove('hidden');
+      updateSaveBar();
+    }
+
+    function renderActiveDept() {
+      const dept = state.departments.find(function (d) { return d.id === state.activeDeptId; });
+      if (!dept) return;
+      document.getElementById('deptGridView').classList.add('hidden');
+      document.getElementById('deptDetailView').classList.remove('hidden');
+      document.getElementById('activeDeptTitle').textContent = dept.name;
+      if (dept.mode === 'bobin') renderBobinView(dept);
+      else renderListDeptView(dept);
+    }
+
+    /* ==================== BOBİN SARIM KADEMELİ AKIŞI ==================== */
+
+    function resetBobinForm() {
+      state.bobin = { rumuz: '', group: 'AG', col: null, status: null, resistanceDone: null, note: '' };
+    }
+
+    function renderBobinView(dept) {
+      const cells = (state.serialData && state.serialData.cells) || {};
+      const body = document.getElementById('deptBody');
+      const groups = ['AG', 'YG', 'AYAR'];
+      const phaseItems = dept.items.filter(function (i) { return i.group === state.bobin.group; });
+
+      let groupBtns = '';
+      groups.forEach(function (g) {
+        const active = state.bobin.group === g ? ' active' : '';
+        groupBtns += '<button type="button" class="seg-btn' + active + '" data-group="' + escapeHtml(g) + '" onclick="setBobinGroup(this.dataset.group)"><span>' + g + '</span></button>';
+      });
+
+      let phaseBtns = '';
+      phaseItems.forEach(function (item) {
+        const cell = cells[item.col] || { state: 'empty', value: '' };
+        const active = state.bobin.col === item.col ? ' active' : '';
+        let stText = 'Boş';
+        let stClass = 'empty';
+        if (cell.state === 'ok') { stText = 'Yeşil'; stClass = 'ok'; }
+        else if (cell.state === 'no_res') { stText = 'Direnç Yok'; stClass = 'no_res'; }
+        else if (cell.state === 'warn') { stText = 'Problem'; stClass = 'warn'; }
+
+        phaseBtns +=
+          '<button type="button" class="seg-btn' + active + '" onclick="setBobinPhase(' + item.col + ')">' +
+            '<span>' + escapeHtml(item.label) + ' Fazı</span>' +
+            '<span class="phase-sub ' + stClass + '">' + stText + '</span>' +
+          '</button>';
+      });
+
+      let statusSection = '';
+      if (state.bobin.col) {
+        const current = cells[state.bobin.col] || { state: 'empty', value: '' };
+        const currentDisplay = current.value ? escapeHtml(current.value).replace(/\n/g, ' · ') : '';
+        const currentInfo = currentDisplay
+          ? '<div style="margin-bottom:12px;font-size:12px;color:var(--text-muted);">Mevcut kayıt: <strong style="color:var(--text);">' + currentDisplay + '</strong></div>'
+          : '';
+
+        let followUpHtml = '';
+        if (state.bobin.status === 'ok') {
+          followUpHtml =
+            '<label class="label">5. Direnç Ölçümü ve Kontrolü Yapıldı mı?</label>' +
+            '<div class="choice-row" style="margin-bottom:12px;">' +
+              '<button type="button" class="choice-btn ok' + (state.bobin.resistanceDone === true ? ' selected' : '') + '" onclick="setBobinResistance(true)">Evet</button>' +
+              '<button type="button" class="choice-btn info' + (state.bobin.resistanceDone === false ? ' selected' : '') + '" onclick="setBobinResistance(false)">Hayır</button>' +
+            '</div>' +
+            (state.bobin.resistanceDone === false
+              ? '<div class="info-hint">Kalite kontrol yapıldı, direnç ölçümü yapılmadı (mavi renk) olarak kaydedilecek.</div>'
+              : '');
+        } else if (state.bobin.status === 'warn') {
+          followUpHtml =
+            '<div class="note-box" style="margin-bottom:12px;">' +
+              '<textarea id="bobinNoteInput" class="textarea orange-border" placeholder="Problemi kısaca açıklayın..." oninput="state.bobin.note = this.value">' + escapeHtml(state.bobin.note) + '</textarea>' +
+            '</div>';
+        }
+
+        const canSave = (state.bobin.status === 'warn') || (state.bobin.status === 'ok' && state.bobin.resistanceDone !== null);
+
+        statusSection =
+          '<div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px;">' +
+            currentInfo +
+            '<label class="label">4. Problem Var mı?</label>' +
+            '<div class="choice-row" style="margin-bottom:14px;">' +
+              '<button type="button" class="choice-btn ok' + (state.bobin.status === 'ok' ? ' selected' : '') + '" onclick="setBobinStatus(\'ok\')">Problem Yok</button>' +
+              '<button type="button" class="choice-btn orange' + (state.bobin.status === 'warn' ? ' selected' : '') + '" onclick="setBobinStatus(\'warn\')">Problem Var</button>' +
+            '</div>' +
+            followUpHtml +
+            '<button type="button" class="btn-primary" id="saveBobinBtn" onclick="submitBobin()" ' + (canSave ? '' : 'disabled') + '>Kaydet</button>' +
+          '</div>';
+      }
+
+      body.innerHTML =
+        '<div class="card">' +
+          '<label class="label" for="bobinRumuzInput">1. Bobin Rumuz No</label>' +
+          '<input type="text" id="bobinRumuzInput" class="input" style="margin-bottom:16px;" placeholder="Örn: 200089" value="' + escapeHtml(state.bobin.rumuz) + '" oninput="state.bobin.rumuz = this.value" />' +
+          '<label class="label">2. Sargı Tipi</label>' +
+          '<div class="seg-group">' + groupBtns + '</div>' +
+          '<label class="label">3. Faz Seçimi (' + escapeHtml(state.bobin.group) + ')</label>' +
+          '<div class="seg-group">' + phaseBtns + '</div>' +
+          statusSection +
+        '</div>';
+    }
+
+    function setBobinGroup(group) {
+      state.bobin.group = group;
+      state.bobin.col = null;
+      state.bobin.status = null;
+      state.bobin.resistanceDone = null;
+      state.bobin.note = '';
+      renderActiveDept();
+    }
+
+    function setBobinPhase(col) {
+      state.bobin.col = col;
+      state.bobin.status = null;
+      state.bobin.resistanceDone = null;
+      state.bobin.note = '';
+      renderActiveDept();
+    }
+
+    function setBobinStatus(status) {
+      state.bobin.status = status;
+      state.bobin.resistanceDone = null;
+      if (status !== 'warn') state.bobin.note = '';
+      renderActiveDept();
+      if (status === 'warn') {
+        const el = document.getElementById('bobinNoteInput');
+        if (el) el.focus();
+      }
+    }
+
+    function setBobinResistance(done) {
+      state.bobin.resistanceDone = done;
+      renderActiveDept();
+    }
+
+    async function submitBobin() {
+      if (state.busy || !ensureOperatorReady()) return;
+      const rumuz = state.bobin.rumuz.trim();
+      if (!rumuz) { showToast('Lütfen Bobin Rumuz No giriniz.', 'error'); return; }
+      if (!state.bobin.col || !state.bobin.status) { showToast('Lütfen faz ve durum seçiniz.', 'error'); return; }
+      if (state.bobin.status === 'ok' && state.bobin.resistanceDone === null) {
+        showToast('Direnç ölçümü ve kontrolü yapılıp yapılmadığını seçiniz.', 'error');
+        return;
+      }
+      if (state.bobin.status === 'warn' && !state.bobin.note.trim()) {
+        showToast('Problem açıklaması yazmalısınız.', 'error');
+        return;
+      }
+
+      const finalStatus = state.bobin.status === 'warn'
+        ? 'warn'
+        : (state.bobin.resistanceDone ? 'ok' : 'no_res');
+
+      const btn = document.getElementById('saveBobinBtn');
+      state.busy = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Kaydediliyor...'; }
+
+      try {
+        const res = await apiPost({
+          action: 'saveCheckup',
+          operator: state.operator,
+          serialNo: state.activeSerial,
+          updates: [{ col: state.bobin.col, status: finalStatus, note: state.bobin.note.trim(), rumuz: rumuz }]
+        });
+        state.busy = false;
+        state.serialData = res.serialStatus;
+        state.serials = res.serials || state.serials;
+        state.bobin.col = null;
+        state.bobin.status = null;
+        state.bobin.resistanceDone = null;
+        state.bobin.note = '';
+        renderAllForSerial();
+        showToast('Bobin kontrolü kaydedildi.', 'success');
+      } catch (err) {
+        state.busy = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Kaydet'; }
+        showToast(err.message || 'Kayıt başarısız.', 'error');
+      }
+    }
+
+    /* ==================== DİĞER 7 BÖLÜM ==================== */
+
+    function renderListDeptView(dept) {
+      const cells = (state.serialData && state.serialData.cells) || {};
+      const body = document.getElementById('deptBody');
+      const groups = [];
+      const groupMap = {};
+      dept.items.forEach(function (item) {
+        const g = item.group || 'Genel';
+        if (!groupMap[g]) { groupMap[g] = []; groups.push(g); }
+        groupMap[g].push(item);
+      });
+
+      let html = '';
+      groups.forEach(function (gName) {
+        if (groups.length > 1) html += '<div class="group-title">' + escapeHtml(gName) + '</div>';
+        groupMap[gName].forEach(function (item) {
+          const current = cells[item.col] || { state: 'empty', value: '' };
+          const staged = state.staged[item.col];
+          const curText = current.value ? current.value : 'Boş';
+          const curClass = current.state || 'empty';
+
+          if (item.type === 'numeric') {
+            const numVal = staged ? staged.numValue : '';
+            const unit = (staged && staged.unit) ? staged.unit : 'MΩ';
+            const cardClass = staged && numVal !== '' ? ' staged-ok' : '';
+            html +=
+              '<div class="item-card' + cardClass + '" id="card-' + item.col + '">' +
+                '<div class="item-top">' +
+                  '<div class="item-label">' + escapeHtml(item.label) + '</div>' +
+                  '<div class="current-state ' + curClass + '">' + escapeHtml(curText) + '</div>' +
+                '</div>' +
+                '<div class="numeric-row">' +
+                  '<input type="text" inputmode="decimal" class="input" placeholder="Sayısal değer giriniz..." value="' + escapeHtml(numVal) + '" oninput="onNumericInput(' + item.col + ', this.value)" />' +
+                  '<div class="unit-toggle">' +
+                    '<button type="button" class="unit-btn' + (unit === 'GΩ' ? ' active' : '') + '" onclick="onUnitChange(' + item.col + ', \'GΩ\')">GΩ</button>' +
+                    '<button type="button" class="unit-btn' + (unit === 'MΩ' ? ' active' : '') + '" onclick="onUnitChange(' + item.col + ', \'MΩ\')">MΩ</button>' +
+                    '<button type="button" class="unit-btn' + (unit === 'Ω' ? ' active' : '') + '" onclick="onUnitChange(' + item.col + ', \'Ω\')">Ω</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+          } else {
+            const stStatus = staged ? staged.status : null;
+            const stNote = staged ? (staged.note || '') : '';
+            const cardClass = stStatus === 'ok' ? ' staged-ok' : (stStatus === 'warn' ? ' staged-warn' : '');
+            html +=
+              '<div class="item-card' + cardClass + '" id="card-' + item.col + '">' +
+                '<div class="item-top">' +
+                  '<div class="item-label">' + escapeHtml(item.label) + '</div>' +
+                  '<div class="current-state ' + curClass + '">' + escapeHtml(curText) + '</div>' +
+                '</div>' +
+                '<div class="choice-row">' +
+                  '<button type="button" class="choice-btn ok' + (stStatus === 'ok' ? ' selected' : '') + '" onclick="toggleItemStatus(' + item.col + ', \'ok\')">Problem Yok</button>' +
+                  '<button type="button" class="choice-btn warn' + (stStatus === 'warn' ? ' selected' : '') + '" onclick="toggleItemStatus(' + item.col + ', \'warn\')">Problem Var</button>' +
+                '</div>' +
+                (stStatus === 'warn'
+                  ? '<div class="note-box"><textarea id="note-' + item.col + '" class="textarea" placeholder="Problemi yazınız..." oninput="onItemNote(' + item.col + ', this.value)">' + escapeHtml(stNote) + '</textarea></div>'
+                  : '') +
+              '</div>';
+          }
+        });
+      });
+      body.innerHTML = html;
+    }
+
+    function toggleItemStatus(col, status) {
+      const existing = state.staged[col];
+      if (existing && existing.status === status) delete state.staged[col];
+      else state.staged[col] = { type: 'status', status: status, note: (existing && status === 'warn') ? (existing.note || '') : '' };
+      renderActiveDept();
+      updateSaveBar();
+      if (state.staged[col] && state.staged[col].status === 'warn') {
+        const el = document.getElementById('note-' + col);
+        if (el) el.focus();
+      }
+    }
+
+    function onItemNote(col, value) { if (state.staged[col]) state.staged[col].note = value; }
+
+    function onNumericInput(col, value) {
+      const existing = state.staged[col] || { type: 'numeric', numValue: '', unit: 'MΩ' };
+      const trimmed = String(value || '').trim();
+      if (!trimmed) delete state.staged[col];
+      else state.staged[col] = { type: 'numeric', numValue: value, unit: existing.unit || 'MΩ' };
+      const card = document.getElementById('card-' + col);
+      if (card) card.classList.toggle('staged-ok', Boolean(trimmed));
+      updateSaveBar();
+    }
+
+    function onUnitChange(col, unit) {
+      const existing = state.staged[col];
+      if (existing) existing.unit = unit;
+      else state.staged[col] = { type: 'numeric', numValue: '', unit: unit };
+      renderActiveDept();
+      updateSaveBar();
+    }
+
+    function getValidStagedUpdates() {
+      const list = [];
+      Object.keys(state.staged).forEach(function (colKey) {
+        const entry = state.staged[colKey];
+        if (!entry) return;
+        if (entry.type === 'numeric' && String(entry.numValue || '').trim() !== '') {
+          list.push({ col: Number(colKey), numValue: String(entry.numValue).trim(), unit: entry.unit || 'MΩ' });
+        } else if (entry.status) {
+          list.push({ col: Number(colKey), status: entry.status, note: String(entry.note || '').trim() });
+        }
+      });
+      return list;
+    }
+
+    function updateSaveBar() {
+      const bar = document.getElementById('saveBar');
+      const btn = document.getElementById('saveStagedBtn');
+      const updates = getValidStagedUpdates();
+      const show = state.mode === 'checkup' && state.activeDeptId && updates.length > 0;
+      bar.classList.toggle('visible', Boolean(show));
+      btn.textContent = 'Kaydet (' + updates.length + ' madde)';
+      btn.disabled = state.busy;
+    }
+
+    function clearStaged() { state.staged = {}; if (state.activeDeptId) renderActiveDept(); updateSaveBar(); }
+
+    async function submitStagedUpdates() {
+      if (state.busy || !ensureOperatorReady()) return;
+      const updates = getValidStagedUpdates();
+      if (updates.length === 0) return;
+
+      for (let i = 0; i < updates.length; i++) {
+        const u = updates[i];
+        if (u.status === 'warn' && !u.note) { showToast('Problem Var seçilen maddeye açıklama yazınız.', 'error'); return; }
+        if (u.numValue !== undefined && isNaN(Number(String(u.numValue).replace(',', '.')))) {
+          showToast('DC İzolasyon alanına sadece sayısal değer giriniz.', 'error');
+          return;
+        }
+      }
+
+      const btn = document.getElementById('saveStagedBtn');
+      state.busy = true;
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor...';
+
+      try {
+        const res = await apiPost({ action: 'saveCheckup', operator: state.operator, serialNo: state.activeSerial, updates: updates });
+        state.busy = false;
+        state.serialData = res.serialStatus;
+        state.serials = res.serials || state.serials;
+        state.staged = {};
+        renderAllForSerial();
+        updateSaveBar();
+        showToast(res.savedCount + ' madde kaydedildi.', 'success');
+      } catch (err) {
+        state.busy = false;
+        updateSaveBar();
+        showToast(err.message || 'Kayıt başarısız.', 'error');
+      }
+    }
+
+    function renderNotesList() {
+      const container = document.getElementById('notesList');
+      const notes = (state.serialData && state.serialData.notes) || [];
+      if (notes.length === 0) {
+        container.innerHTML = '<div class="empty-state">Bu Seri No için henüz kayıtlı not bulunmuyor.</div>';
+        return;
+      }
+      let html = '';
+      notes.forEach(function (n) { html += '<div class="note-item">' + escapeHtml(n.text) + '</div>'; });
+      container.innerHTML = html;
+    }
+
+    async function submitNote() {
+      if (state.busy || !ensureOperatorReady()) return;
+      const input = document.getElementById('newNoteInput');
+      const noteText = input.value.trim();
+      if (!noteText) { showToast('Lütfen bir not yazınız.', 'error'); input.focus(); return; }
+
+      const btn = document.getElementById('addNoteBtn');
+      state.busy = true;
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor...';
+
+      try {
+        const res = await apiPost({ action: 'addNote', operator: state.operator, serialNo: state.activeSerial, noteText: noteText });
+        state.busy = false;
+        btn.disabled = false;
+        btn.textContent = 'Notu Kaydet';
+        input.value = '';
+        if (state.serialData) state.serialData.notes = res.notes || [];
+        state.serials = res.serials || state.serials;
+        document.getElementById('notesCountPill').textContent = (res.notes || []).length;
+        renderNotesList();
+        showToast('Not kaydedildi.', 'success');
+      } catch (err) {
+        state.busy = false;
+        btn.disabled = false;
+        btn.textContent = 'Notu Kaydet';
+        showToast(err.message || 'Not eklenemedi.', 'error');
+      }
+    }
+
+    function ensureOperatorReady() { if (!state.operator) { openOperatorModal(); return false; } return true; }
+
+    let toastTimer = null;
+    function showToast(msg, type) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (type ? ' ' + type : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+  </script>
+
+<script>
+// === PORTAL INTEGRATION PATCH (MODÜL 3: PROSES KALİTE KONTROL) ===
+window.__onPortalUserUpdate = function(userName) {
+  if (!userName) return;
+  state.operator = userName;
+  updateOperatorUI();
+  var modal = document.getElementById('operatorModal');
+  if (modal) modal.classList.remove('open');
+};
+
+window.__onPortalRefresh = async function() {
+  try {
+    var initRes = await apiGet({ action: 'init' });
+    state.departments = initRes.departments || state.departments;
+    state.serials = initRes.serials || state.serials;
+    if (state.activeSerial) {
+      await fetchSerialStatus(state.activeSerial);
+    }
+  } catch(e) {}
+};
+
+apiGet = async function(params) {
+  return await __portalCall('proses_get', params || {});
+};
+
+apiPost = async function(payload) {
+  if (window.__PORTAL_USER) payload.operator = window.__PORTAL_USER;
+  return await __portalCall('proses_post', payload || {});
+};
+
+// Bridge 2 state-machine confirmation when clearing an open orange Bobin problem
+var __origSubmitBobin = submitBobin;
+submitBobin = async function() {
+  if (state.bobin && state.bobin.col && state.bobin.status === 'ok') {
+    var cells = (state.serialData && state.serialData.cells) || {};
+    var cur = cells[state.bobin.col];
+    if (cur && cur.state === 'warn') {
+      var ok = window.confirm('Bu bobinde açık PROBLEM kaydı var ("' + (cur.value || '') + '"). Problem çözüldü olarak kapatılsın mı?');
+      if (!ok) return;
+    }
+  }
+  return await __origSubmitBobin();
+};
+
+// Render Bridge 3 (L:T Bobin Yerleşim) read-only card above department grid
+var __origRenderAll = renderAllForSerial;
+renderAllForSerial = function() {
+  __origRenderAll();
+  var box = document.getElementById('bridge3PlacementCard');
+  if (!box) return;
+  var placements = (state.serialData && state.serialData.placements) || null;
+  if (!placements || Object.keys(placements).length === 0) {
+    box.classList.add('hidden');
+    return;
+  }
+  var groups = ['AG', 'YG', 'AYAR'];
+  var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+    '<span style="font-size:12px;font-weight:700;color:#312e81;text-transform:uppercase;letter-spacing:0.04em;">Bobin Yerleşim (Direnç Kilidinden Otomatik)</span>' +
+    '<span style="font-size:11px;font-weight:700;color:#4338ca;background:#ffffff;padding:2px 8px;border-radius:999px;border:1px solid #c7d2fe;">Salt Okunur</span>' +
+    '</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;">';
+  groups.forEach(function(g) {
+    var cols = g === 'AG' ? [12, 13, 14] : (g === 'YG' ? [15, 16, 17] : [18, 19, 20]);
+    var labels = ['A (U)', 'B (V)', 'C (W)'];
+    html += '<div style="background:#ffffff;border:1px solid #c7d2fe;border-radius:10px;padding:8px;">' +
+      '<div style="font-weight:700;color:#1e1b4b;margin-bottom:4px;">' + g + '</div>';
+    cols.forEach(function(cNum, idx) {
+      var v = placements[String(cNum)] || '-';
+      html += '<div style="display:flex;justify-content:space-between;color:#334155;margin-top:2px;">' +
+        '<span style="color:#64748b;font-weight:600;">' + labels[idx] + ':</span>' +
+        '<strong style="font-family:monospace;">' + escapeHtml(v) + '</strong></div>';
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+};
+</script>
+
+</body>
+</html>

@@ -1,14 +1,14 @@
 {
-  "name": "EPW Kalite Kontrol Portalı",
-  "short_name": "EPW Kalite",
-  "description": "Europower World Güç Transformatörleri Birleşik Kalite Kontrol Portalı (Sys0)",
+  "name": "EPW — Kalite Kontrol Portalı",
+  "short_name": "EPW Portal",
+  "description": "Europower World Güç Transformatörleri Kalite Kontrol Portalı",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0b1628",
   "theme_color": "#0b1628",
-  "lang": "tr-TR",
+  "lang": "tr",
   "icons": [
     {
       "src": "/icon-192.png",

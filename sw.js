@@ -1,5 +1,5 @@
-// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v5)
-const CACHE_NAME = "epw-kalite-sys0-v5";
+// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v6)
+const CACHE_NAME = "epw-kalite-sys0-v6";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -18,11 +18,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // Dış servislere (Apps Script, Google Fonts, CDN) kesinlikle dokunma
+  // Dış servislere (Google Apps Script, Google Fonts, CDN) kesinlikle dokunma
   if (url.origin !== self.location.origin) return;
 
-  // Sayfa açılışı: Önbellekte varsa en fazla 2.5 sn ağ bekle, yoksa anında önbellekten aç
-  if (req.mode === "navigate") {
+  // Ana sayfa açılışı: En fazla 1.8 sn ağ bekle, yavaşsa önbellekten anında aç
+  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match("/index.html").then((cached) => {
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (event) => {
                 settled = true;
                 resolve(cached);
               }
-            }, 2500);
+            }, 1800);
 
             networkPromise
               .then((resp) => {
@@ -66,7 +66,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Statik dosyalar: Önbellekten anında ver, arka planda güncelle
+  // Aynı alan adındaki modüller ve statik dosyalar: Önbellekten anında ver, arka planda güncelle
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(req).then((cached) => {

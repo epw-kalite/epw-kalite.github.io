@@ -1,5 +1,5 @@
-// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v12)
-const CACHE_NAME = "epw-kalite-sys0-v12";
+// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v13)
+const CACHE_NAME = "epw-kalite-sys0-v13";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   // Dış servislere (Google Apps Script, Google Fonts, CDN) ve sw.js'in kendisine dokunma
-  if (url.origin !== self.location.origin || url.pathname === "/sw.js") return;
+  if (url.origin !== self.location.origin || url.pathname === "/sw.js" || url.pathname === "/robots.txt") return;
 
   // Yalnızca ana sayfa (/ veya /index.html); modül iframe'lerini (/mod-*.html) asla buraya sokma
   const isMainPage = (url.pathname === "/" || url.pathname === "/index.html");

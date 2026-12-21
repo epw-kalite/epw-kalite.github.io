@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#f6f8fb" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="EPW Portal" />
@@ -1603,6 +1605,14 @@
       box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
     }
 
+
+    /* === GÜVENLİK: BOT TUZAĞI (GÖRÜNMEZ ALAN) === */
+    .epw-hp-wrap {
+      position: absolute !important; left: -9999px !important; top: -9999px !important;
+      width: 1px !important; height: 1px !important; overflow: hidden !important;
+      opacity: 0 !important; pointer-events: none !important;
+    }
+
   </style>
 </head>
 <body>
@@ -1709,6 +1719,10 @@
         <div id="loginError" class="login-error"></div>
 
         <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="epw-hp-wrap" aria-hidden="true">
+            <label for="epwHpField">Company Website</label>
+            <input id="epwHpField" name="company_website" type="text" tabindex="-1" autocomplete="off" value="" />
+          </div>
           <div class="form-group">
             <label class="form-label" for="loginUserSelect">Kullanıcı Seçimi</label>
             <select id="loginUserSelect" class="form-select" onchange="updateLoginUserPreview()" required></select>
@@ -2489,6 +2503,11 @@
     // =========================================================================
     // 1. GÖMÜLÜ DEMO VERİSİ VE 4 MODÜL ŞABLONU (BASE64 UTF-8)
     // =========================================================================
+    // Dış sitelerin portalı gizli iframe içine gömmesini (clickjacking) engelle
+    if (window.top !== window.self) {
+      try { window.top.location.replace(window.self.location.href); } catch (e) {}
+    }
+
     const MOD_URLS = {
       direnc: "/mod-direnc.html?v=Sys0f1",
       bobin_kk: "/mod-bobin-kk.html?v=Sys0f1",
@@ -3196,13 +3215,30 @@
       updateLoginUserPreview();
     }
 
+    let lastLoginAttemptTs = 0;
+    let consecutiveLoginFails = 0;
+
     async function handleLogin(e) {
       e.preventDefault();
-      const uid = document.getElementById("loginUserSelect").value;
-      const pin = document.getElementById("loginPinInput").value.trim();
+      const hpEl = document.getElementById("epwHpField");
+      if (hpEl && String(hpEl.value || "").trim() !== "") {
+        return; // Otomatik bot isteğini sunucuya göndermeden sessizce durdur
+      }
+
       const errBox = document.getElementById("loginError");
       const btn = document.getElementById("loginSubmitBtn");
       errBox.classList.remove("show");
+
+      const nowTs = Date.now();
+      const minGapMs = consecutiveLoginFails >= 3 ? 3500 : 1200;
+      if (nowTs - lastLoginAttemptTs < minGapMs) {
+        errBox.textContent = "Çok sık giriş denemesi. Lütfen birkaç saniye bekleyip tekrar deneyin.";
+        errBox.classList.add("show");
+        return;
+      }
+
+      const uid = document.getElementById("loginUserSelect").value;
+      const pin = document.getElementById("loginPinInput").value.trim();
 
       if (!uid || !pin) {
         errBox.textContent = "Lütfen kullanıcı seçip PIN kodunuzu girin.";
@@ -3210,15 +3246,18 @@
         return;
       }
 
+      lastLoginAttemptTs = nowTs;
       if (btn) { btn.disabled = true; btn.querySelector("span").textContent = "Doğrulanıyor..."; }
       try {
         const res = await apiCall("login", { userId: uid, pin: pin, env: "CANLI" }, { token: "", env: "CANLI", ignoreAuthExpiry: true, immediateLoader: true });
+        consecutiveLoginFails = 0;
         applyServerSnapshot(res);
         document.getElementById("loginPinInput").value = "";
         document.getElementById("loginScreen").classList.add("hidden");
         document.getElementById("appShell").classList.remove("hidden");
         enterShellForSession();
       } catch (err) {
+        consecutiveLoginFails++;
         errBox.textContent = err.message || "Giriş başarısız.";
         errBox.classList.add("show");
       } finally {
@@ -3469,10 +3508,26 @@
       loadedFrames[modId] = true;
     }
 
+    function getPortalPostTargetOrigin() {
+      return (location.protocol.startsWith("http") && location.origin && location.origin !== "null")
+        ? location.origin
+        : "*";
+    }
+
+    function isTrustedPortalFrameWindow(srcWin) {
+      if (!srcWin) return false;
+      const frameIds = ["frame-direnc", "frame-bobin_kk", "frame-proses", "frame-uygunsuzluk"];
+      for (let i = 0; i < frameIds.length; i++) {
+        const el = document.getElementById(frameIds[i]);
+        if (el && el.contentWindow === srcWin) return true;
+      }
+      return false;
+    }
+
     function postToFrame(modId, msg) {
       const iframe = document.getElementById("frame-" + modId);
       if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.postMessage(msg, "*");
+        iframe.contentWindow.postMessage(msg, getPortalPostTargetOrigin());
       }
     }
 
@@ -3589,6 +3644,10 @@
     };
 
     window.addEventListener("message", async function(ev) {
+      // Yalnızca aynı alan adından ve portalın kendi 4 modül iframe'inden gelen mesajları kabul et
+      if (location.protocol.startsWith("http") && ev.origin !== window.location.origin) return;
+      if (!isTrustedPortalFrameWindow(ev.source)) return;
+
       const d = ev.data;
       if (!d || typeof d !== "object") return;
       if (d.__portalNav) {
@@ -3599,7 +3658,7 @@
 
       const reply = (result, error) => {
         if (ev.source) {
-          ev.source.postMessage({ __portalRpcResp: true, reqId: d.reqId, result: result, error: error || null }, "*");
+          ev.source.postMessage({ __portalRpcResp: true, reqId: d.reqId, result: result, error: error || null }, getPortalPostTargetOrigin());
         }
       };
 

@@ -1585,6 +1585,24 @@
       50%  { transform: translateX(26px); opacity: 1; }
       100% { transform: translateX(-26px); opacity: 0.35; }
     }
+
+    /* === SİSTEM İŞLEM GÜNLÜĞÜ GÖRÜNÜM KONTROLÜ === */
+    .syslog-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-log-hide {
+      width: 26px; height: 26px; border-radius: 7px; border: 1px solid transparent;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-log-hide:hover {
+      background: rgba(220, 38, 38, 0.09); color: #dc2626; border-color: rgba(220, 38, 38, 0.25);
+    }
+    .btn-log-hide svg { width: 14px; height: 14px; }
+    .field-input-err {
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+    }
+
   </style>
 </head>
 <body>
@@ -2036,6 +2054,7 @@
                 <div>
                   <h3>Sistem İşlem Günlüğü</h3>
                 </div>
+                <div id="dashSysLogTools" class="syslog-tools"></div>
               </div>
               <div class="table-wrap">
                 <table>
@@ -2047,6 +2066,7 @@
                       <th>Modül</th>
                       <th>İşlem</th>
                       <th class="left">Açıklama</th>
+                      <th style="width:48px;">Gizle</th>
                     </tr>
                   </thead>
                   <tbody id="dashSysLogBody"></tbody>
@@ -2473,7 +2493,7 @@
       direnc: "/mod-direnc.html?v=Sys0f1",
       bobin_kk: "/mod-bobin-kk.html?v=Sys0f1",
       proses: "/mod-proses.html?v=Sys0f1",
-      uygunsuzluk: "/mod-uygunsuzluk.html?v=Sys0f1"
+      uygunsuzluk: "/mod-uygunsuzluk.html?v=Sys0f2"
     };
     const PROSES_DEPARTMENTS = [{"id": "bobin_sarim", "name": "Bobin Sarım", "mode": "bobin", "items": [{"col": 2, "group": "AG", "label": "A", "fullLabel": "AG - A", "type": "status"}, {"col": 3, "group": "AG", "label": "B", "fullLabel": "AG - B", "type": "status"}, {"col": 4, "group": "AG", "label": "C", "fullLabel": "AG - C", "type": "status"}, {"col": 5, "group": "YG", "label": "A", "fullLabel": "YG - A", "type": "status"}, {"col": 6, "group": "YG", "label": "B", "fullLabel": "YG - B", "type": "status"}, {"col": 7, "group": "YG", "label": "C", "fullLabel": "YG - C", "type": "status"}, {"col": 8, "group": "AYAR", "label": "A", "fullLabel": "AYAR - A", "type": "status"}, {"col": 9, "group": "AYAR", "label": "B", "fullLabel": "AYAR - B", "type": "status"}, {"col": 10, "group": "AYAR", "label": "C", "fullLabel": "AYAR - C", "type": "status"}]}, {"id": "cekirdek", "name": "Çekirdek", "mode": "list", "items": [{"col": 21, "group": "Kontroller", "label": "Ölçüsel", "fullLabel": "Ölçüsel", "type": "status"}, {"col": 22, "group": "Kontroller", "label": "Elektriksel", "fullLabel": "Elektriksel", "type": "status"}]}, {"id": "bobin_press", "name": "Bobin Press", "mode": "list", "items": [{"col": 23, "group": "Genel", "label": "Bobin Press Kontrolü", "fullLabel": "Bobin Press", "type": "status"}]}, {"id": "ilk_montaj", "name": "İlk Montaj", "mode": "list", "items": [{"col": 24, "group": "Bobinler", "label": "AG Bobini", "fullLabel": "AG Bobini", "type": "status"}, {"col": 25, "group": "Bobinler", "label": "YG Bobini", "fullLabel": "YG Bobini", "type": "status"}, {"col": 26, "group": "Bobinler", "label": "Ayar Bobini", "fullLabel": "Ayar Bobini", "type": "status"}, {"col": 27, "group": "Bağlantılar", "label": "Fiber Optik", "fullLabel": "Fiber Optik", "type": "status"}, {"col": 28, "group": "Bağlantılar", "label": "Ara Bağlantı (OLTC Seri No Kontrol Edildi)", "fullLabel": "Ara Bağlantı (OLTC Seri No)", "type": "status"}, {"col": 29, "group": "Bağlantılar", "label": "Akım Trafosu", "fullLabel": "Akım Trafosu", "type": "status"}, {"col": 30, "group": "Fırın", "label": "Aktif Fırın Öncesi", "fullLabel": "Aktif Fırın Öncesi", "type": "status"}]}, {"id": "son_montaj", "name": "Son Montaj", "mode": "list", "items": [{"col": 31, "group": "Genel Aşamalar", "label": "Aktif Fırın Sonrası", "fullLabel": "Aktif Fırın Sonrası", "type": "status"}, {"col": 32, "group": "DC İzolasyon", "label": "Kazan - Takoz", "fullLabel": "DC İzolasyon / Kazan-Takoz", "type": "numeric", "units": ["GΩ", "MΩ", "Ω"]}, {"col": 33, "group": "DC İzolasyon", "label": "Kazan - Çekirdek", "fullLabel": "DC İzolasyon / Kazan-Çekirdek", "type": "numeric", "units": ["GΩ", "MΩ", "Ω"]}, {"col": 34, "group": "Genel Aşamalar", "label": "Vakum", "fullLabel": "Vakum", "type": "status"}, {"col": 35, "group": "Genel Aşamalar", "label": "Aksesuar Seri No Kontrol Edildi mi?", "fullLabel": "Aksesuar Seri No", "type": "status"}, {"col": 36, "group": "Genel Aşamalar", "label": "Basınç", "fullLabel": "Basınç", "type": "status"}, {"col": 37, "group": "Genel Aşamalar", "label": "Seperatör", "fullLabel": "Seperatör", "type": "status"}, {"col": 38, "group": "Genel Aşamalar", "label": "Full Kurulum", "fullLabel": "Full Kurulum", "type": "status"}, {"col": 39, "group": "Test Öncesi", "label": "Boya", "fullLabel": "Test Öncesi / Boya", "type": "status"}, {"col": 40, "group": "Test Öncesi", "label": "Boyut", "fullLabel": "Test Öncesi / Boyut", "type": "status"}, {"col": 41, "group": "Test Öncesi", "label": "Fonksiyon", "fullLabel": "Test Öncesi / Fonksiyon", "type": "status"}, {"col": 42, "group": "Test Öncesi", "label": "Genel", "fullLabel": "Test Öncesi / Genel", "type": "status"}, {"col": 43, "group": "F.A.T ve Test Süreçleri", "label": "Boya", "fullLabel": "F.A.T ve Test / Boya", "type": "status"}, {"col": 44, "group": "F.A.T ve Test Süreçleri", "label": "Boyut", "fullLabel": "F.A.T ve Test / Boyut", "type": "status"}, {"col": 45, "group": "F.A.T ve Test Süreçleri", "label": "Fonksiyon", "fullLabel": "F.A.T ve Test / Fonksiyon", "type": "status"}, {"col": 46, "group": "Genel Aşamalar", "label": "Demontaj", "fullLabel": "Demontaj", "type": "status"}]}, {"id": "kablaj", "name": "Kablaj", "mode": "list", "items": [{"col": 47, "group": "Kumanda Panosu", "label": "Uz. Sıcaklık Gös. Sargı", "fullLabel": "Kumanda Panosu / Uz. Sıcaklık Gös. Sargı", "type": "status"}, {"col": 48, "group": "Kumanda Panosu", "label": "Uz. Sıcaklık Gös. Yağ", "fullLabel": "Kumanda Panosu / Uz. Sıcaklık Gös. Yağ", "type": "status"}, {"col": 49, "group": "Şalter Panosu", "label": "Uz. Kademe Gös.", "fullLabel": "Şalter Panosu / Uz. Kademe Gös.", "type": "status"}]}, {"id": "paketleme", "name": "Paketleme", "mode": "list", "items": [{"col": 50, "group": "Paketleme", "label": "Aksesuar", "fullLabel": "Aksesuar", "type": "status"}, {"col": 51, "group": "Paketleme", "label": "Ana Gövde", "fullLabel": "Ana Gövde", "type": "status"}]}, {"id": "sevk", "name": "Sevk", "mode": "list", "items": [{"col": 52, "group": "Sevk", "label": "Aksesuar", "fullLabel": "Aksesuar", "type": "status"}, {"col": 53, "group": "Sevk", "label": "Ana Gövde", "fullLabel": "Ana Gövde", "type": "status"}]}];
     const LIVE_API_URL = "https://script.google.com/macros/s/AKfycbx-r12qJiRGzYH3ry2Rs-WCT3vXoFO5a6Z4JZzGCB8MDcwEdQqsaFTPxWa3Wifanaz2wQ/exec";
@@ -4207,8 +4227,92 @@
       else if (projects.length > 0) sel.value = projects[0];
       render360Inspector(document.getElementById("dashInspectSearch").value || sel.value);
 
+      renderSysLogTable();
+    }
+
+    const HIDDEN_LOGS_STORAGE_KEY = "EPW_PORTAL_HIDDEN_LOGS_SYS0";
+    let renderedSysLogs = [];
+
+    function getSysLogKey(l) {
+      return [activeEnv, l.ts, l.level, l.user, l.mod, l.op, l.detail]
+        .map(x => String(x == null ? "" : x).trim())
+        .join("|");
+    }
+
+    function loadHiddenSysLogSet() {
+      try {
+        const raw = localStorage.getItem(HIDDEN_LOGS_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveHiddenSysLogSet(setObj) {
+      try {
+        const arr = Array.from(setObj).slice(-600);
+        localStorage.setItem(HIDDEN_LOGS_STORAGE_KEY, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    function hideSysLogEntry(idx) {
+      const item = renderedSysLogs[idx];
+      if (!item) return;
+      const hidden = loadHiddenSysLogSet();
+      hidden.add(getSysLogKey(item));
+      saveHiddenSysLogSet(hidden);
+      renderSysLogTable();
+      showPortalToast("Kayıt görünümden gizlendi (yapılan işlemler etkilenmez).", "ok");
+    }
+
+    function restoreHiddenSysLogs() {
+      const hidden = loadHiddenSysLogSet();
+      const envPrefix = activeEnv + "|";
+      let changed = false;
+      Array.from(hidden).forEach(k => {
+        if (String(k).startsWith(envPrefix)) {
+          hidden.delete(k);
+          changed = true;
+        }
+      });
+      if (changed) saveHiddenSysLogSet(hidden);
+      renderSysLogTable();
+      showPortalToast("Gizlenen günlük kayıtları tekrar gösteriliyor.", "ok");
+    }
+
+    function renderSysLogTable() {
+      const tbody = document.getElementById("dashSysLogBody");
+      const tools = document.getElementById("dashSysLogTools");
+      if (!tbody) return;
+
+      const allLogs = Array.isArray(Store && Store.logs) ? Store.logs : [];
+      const hidden = loadHiddenSysLogSet();
+      let hiddenCount = 0;
+      const visible = [];
+      for (let i = 0; i < allLogs.length; i++) {
+        if (hidden.has(getSysLogKey(allLogs[i]))) {
+          hiddenCount++;
+        } else {
+          visible.push(allLogs[i]);
+        }
+      }
+
+      if (tools) {
+        tools.innerHTML = hiddenCount > 0
+          ? `<button type="button" class="btn btn-ghost btn-sm" onclick="restoreHiddenSysLogs()">Gizlenenleri Geri Getir (${hiddenCount})</button>`
+          : "";
+      }
+
+      renderedSysLogs = visible.slice(0, 25);
       const lvlLabel = lv => lv === "WARN" ? "UYARI" : (lv === "ERR" ? "HATA" : "BİLGİ");
-      document.getElementById("dashSysLogBody").innerHTML = Store.logs.slice(0, 25).map(l => `
+
+      if (renderedSysLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="padding:18px;color:var(--text-muted);text-align:center;">Görüntülenecek sistem günlüğü kaydı bulunmuyor.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = renderedSysLogs.map((l, idx) => `
         <tr>
           <td class="mono" style="white-space:nowrap;color:var(--text-muted);">${esc(l.ts)}</td>
           <td><span class="tag ${l.level === 'WARN' ? 'tag-warn' : (l.level === 'ERR' ? 'tag-err' : 'tag-neutral')}">${lvlLabel(l.level)}</span></td>
@@ -4216,6 +4320,11 @@
           <td class="mono">${esc(l.mod)}</td>
           <td class="mono">${esc(l.op)}</td>
           <td class="left">${esc(l.detail)}</td>
+          <td style="text-align:center;">
+            <button type="button" class="btn-log-hide" onclick="hideSysLogEntry(${idx})" title="Yalnızca görünümden gizle (işlemi silmez)" aria-label="Kaydı görünümden gizle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </td>
         </tr>
       `).join("");
     }
@@ -5361,7 +5470,7 @@
               <option value="Tamamlandı" ${r.durum === 'Tamamlandı' ? 'selected' : ''}>Tamamlandı</option>
             </select>
           </div>
-          <div class="epw-modal-full"><label class="form-label">Aksiyon Notu</label><textarea class="form-input" rows="2" name="aksiyonNotu">${esc(r.aksiyonNotu || "")}</textarea></div>
+          <div class="epw-modal-full"><label class="form-label">Aksiyon / Kapanış Notu <span style="color:var(--err);font-weight:600;">(Tamamlandı için zorunlu)</span></label><textarea class="form-input" rows="2" name="aksiyonNotu" placeholder="Nasıl kapatıldığını ve yapılan aksiyonu yazın..." oninput="this.classList.remove('field-input-err')">${esc(r.aksiyonNotu || "")}</textarea></div>
         `;
       }
       document.getElementById("excelEditBackdrop").classList.remove("hidden");
@@ -5382,6 +5491,18 @@
       if (modId === "direnc" && data.resistance !== undefined) {
         const resStr = data.resistance.replace(",", ".");
         data.resistance = resStr === "" ? "" : (isNaN(Number(resStr)) ? resStr : Number(resStr));
+      }
+      if (modId === "uygunsuzluk" && data.durum === "Tamamlandı") {
+        const cleanNote = String(data.aksiyonNotu || "").replace(/[\s.\-_]+/g, "");
+        if (cleanNote.length < 3) {
+          const noteEl = e.target.querySelector('textarea[name="aksiyonNotu"]');
+          if (noteEl) {
+            noteEl.classList.add("field-input-err");
+            noteEl.focus();
+          }
+          showPortalToast("Uygunsuzluğu kapatmak için nasıl kapatıldığını belirten kapanış notu yazmanız zorunludur.", "err");
+          return;
+        }
       }
 
       try {

@@ -1,5 +1,5 @@
-// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v11)
-const CACHE_NAME = "epw-kalite-sys0-v11";
+// EPW Kalite Kontrol Portalı — Hızlı & Güvenli Service Worker (Sys0 v12)
+const CACHE_NAME = "epw-kalite-sys0-v12";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

@@ -465,6 +465,39 @@
       font-size: 12.5px;
       border: 1px solid var(--border-strong);
       border-radius: 6px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .note-input.note-required,
+    #modalNote.note-required {
+      border-color: #d97706 !important;
+      background: #fffbeb;
+    }
+    .note-input.note-error,
+    #modalNote.note-error {
+      border-color: #dc2626 !important;
+      background: #fef2f2;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+    .req-note-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #b91c1c;
+      background: #fee2e2;
+      vertical-align: middle;
+    }
+    .modal-note-err {
+      margin-top: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #b91c1c;
+      display: none;
+    }
+    .modal-note-err.show {
+      display: block;
     }
 
     .row-actions {
@@ -1254,7 +1287,7 @@
             ${escapeHtml(r.kapanisTarihi || '-')}
           </td>
           <td>
-            <input type="text" id="nt-${r.rowIndex}" class="note-input" value="${escapeAttr(r.aksiyonNotu || '')}" placeholder="Aksiyon notu..." oninput="markRowDirty(${r.rowIndex})">
+            <input type="text" id="nt-${r.rowIndex}" class="note-input" value="${escapeAttr(r.aksiyonNotu || '')}" placeholder="${r.durum === 'Tamamlandı' ? 'Kapanış notu zorunlu...' : 'Aksiyon notu...'}" oninput="onRowNoteInput(${r.rowIndex})">
           </td>
           <td>
             <div class="row-actions">
@@ -1265,9 +1298,23 @@
       }).join('');
     }
 
+    function isClosingNoteValid(txt) {
+      const clean = String(txt || '').trim().replace(/[\s.\-_]+/g, '');
+      return clean.length >= 3;
+    }
+
+    function onRowNoteInput(rowIndex) {
+      const noteEl = document.getElementById('nt-' + rowIndex);
+      if (noteEl && isClosingNoteValid(noteEl.value)) {
+        noteEl.classList.remove('note-error', 'note-required');
+      }
+      markRowDirty(rowIndex);
+    }
+
     function onRowStatusChange(rowIndex) {
       const sel = document.getElementById('st-' + rowIndex);
       const dtCell = document.getElementById('dt-' + rowIndex);
+      const noteEl = document.getElementById('nt-' + rowIndex);
       const rec = existingRecords.find(r => r.rowIndex === rowIndex);
       const newStatus = sel.value;
 
@@ -1275,8 +1322,19 @@
       if (newStatus === 'Tamamlandı') {
         const currentDate = rec && rec.kapanisTarihi ? rec.kapanisTarihi : getTodayTR();
         dtCell.textContent = currentDate;
+        if (noteEl) {
+          noteEl.placeholder = 'Kapanış notu zorunlu...';
+          if (!isClosingNoteValid(noteEl.value)) {
+            noteEl.classList.add('note-required');
+            noteEl.focus();
+          }
+        }
       } else {
         dtCell.textContent = '-';
+        if (noteEl) {
+          noteEl.placeholder = 'Aksiyon notu...';
+          noteEl.classList.remove('note-required', 'note-error');
+        }
       }
       markRowDirty(rowIndex);
     }
@@ -1298,6 +1356,14 @@
         ? (dtCell.textContent && dtCell.textContent !== '-' ? dtCell.textContent.trim() : getTodayTR())
         : '';
       const aksiyonNotu = noteEl.value.trim();
+
+      if (durum === 'Tamamlandı' && !isClosingNoteValid(aksiyonNotu)) {
+        noteEl.classList.add('note-error');
+        noteEl.focus();
+        showToast('Uygunsuzluğu kapatmak için nasıl kapatıldığını belirten aksiyon / kapanış notu yazmanız zorunludur.', 'error');
+        return;
+      }
+      noteEl.classList.remove('note-error', 'note-required');
 
       btn.disabled = true;
       btn.textContent = 'Kaydediliyor...';
@@ -1390,8 +1456,9 @@
               <input type="text" id="modalCloseDate" value="${escapeAttr(r.kapanisTarihi || '')}" placeholder="Otomatik işlenir" style="width:100%;" readonly>
             </div>
             <div class="detail-item" style="grid-column: 1 / -1;">
-              <label for="modalNote">Aksiyon / Kapanış Notu</label>
-              <input type="text" id="modalNote" value="${escapeAttr(r.aksiyonNotu || '')}" placeholder="Alınan aksiyon veya kapanış açıklamasını yazın..." style="width:100%;">
+              <label for="modalNote">Aksiyon / Kapanış Notu <span id="modalNoteReqBadge" class="req-note-badge" style="${r.durum === 'Tamamlandı' ? '' : 'display:none;'}">* Kapatırken zorunlu</span></label>
+              <input type="text" id="modalNote" value="${escapeAttr(r.aksiyonNotu || '')}" placeholder="Nasıl kapatıldığını ve alınan aksiyonu yazın..." style="width:100%;" oninput="onModalNoteInput()">
+              <div id="modalNoteErr" class="modal-note-err"></div>
             </div>
           </div>
         </div>
@@ -1400,15 +1467,35 @@
       document.getElementById('detailModal').classList.add('open');
     }
 
+    function onModalNoteInput() {
+      const noteInput = document.getElementById('modalNote');
+      const errEl = document.getElementById('modalNoteErr');
+      if (noteInput && isClosingNoteValid(noteInput.value)) {
+        noteInput.classList.remove('note-error', 'note-required');
+        if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
+      }
+    }
+
     function onModalStatusChange() {
       const sel = document.getElementById('modalStatus');
       const dateInput = document.getElementById('modalCloseDate');
+      const noteInput = document.getElementById('modalNote');
+      const reqBadge = document.getElementById('modalNoteReqBadge');
+      const errEl = document.getElementById('modalNoteErr');
       const val = sel.value;
       sel.className = 'status-select ' + statusClass(val);
       if (val === 'Tamamlandı') {
         if (!dateInput.value.trim()) dateInput.value = getTodayTR();
+        if (reqBadge) reqBadge.style.display = 'inline-block';
+        if (noteInput && !isClosingNoteValid(noteInput.value)) {
+          noteInput.classList.add('note-required');
+          noteInput.focus();
+        }
       } else {
         dateInput.value = '';
+        if (reqBadge) reqBadge.style.display = 'none';
+        if (noteInput) noteInput.classList.remove('note-required', 'note-error');
+        if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
       }
     }
 
@@ -1420,11 +1507,26 @@
     async function saveModalChanges() {
       if (activeModalRowIndex === null) return;
       const btn = document.getElementById('modalSaveBtn');
+      const noteInput = document.getElementById('modalNote');
+      const errEl = document.getElementById('modalNoteErr');
       const durum = document.getElementById('modalStatus').value;
       const kapanisTarihi = durum === 'Tamamlandı'
         ? (document.getElementById('modalCloseDate').value.trim() || getTodayTR())
         : '';
-      const aksiyonNotu = document.getElementById('modalNote').value.trim();
+      const aksiyonNotu = noteInput.value.trim();
+
+      if (durum === 'Tamamlandı' && !isClosingNoteValid(aksiyonNotu)) {
+        noteInput.classList.add('note-error');
+        noteInput.focus();
+        if (errEl) {
+          errEl.textContent = 'Uygunsuzluğu kapatmak için nasıl kapatıldığını açıklayan bir not yazmalısınız.';
+          errEl.classList.add('show');
+        }
+        showToast('Uygunsuzluğu kapatmak için aksiyon / kapanış notu yazmanız zorunludur.', 'error');
+        return;
+      }
+      noteInput.classList.remove('note-error', 'note-required');
+      if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
 
       btn.disabled = true;
       btn.textContent = 'Kaydediliyor...';

@@ -479,7 +479,7 @@
                 <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Kazan (Tank) Fiziksel Faz Yerleşimi</h3>
                 <span id="tankInspectedBadge" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-num font-extrabold">-</span>
               </div>
-              <p id="placementRuleSubtitle" class="text-xs text-slate-600 font-medium mt-0.5">Genleşme Deposu veya OLTC yönünü değiştirdiğinizde tüm grupların YG ve AG faz atamaları otomatik güncellenir.</p>
+              <p id="placementRuleSubtitle" class="text-xs text-slate-600 font-medium mt-0.5">OLTC/GD yönünü değiştirdiğinizde YG, 2n Nötr konumunu değiştirdiğinizde AG faz atamaları otomatik güncellenir.</p>
             </div>
             <span class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-num font-extrabold text-slate-700 shrink-0">
               Sabit Sıra: U – V – W
@@ -1962,21 +1962,25 @@
 
       if (windingType === 'YG') {
         return {
-          [pOltc]: { coil: sorted[0], role: `R min — OLTC Tarafı (${oltcSideLabel}: 1${pOltc})` },
+          [pOltc]: { coil: sorted[2], role: `R max — OLTC Yakın (${oltcSideLabel}: 1${pOltc})` },
           [pMid]: { coil: sorted[1], role: `R orta — Orta Faz (1${pMid})` },
-          [pGd]: { coil: sorted[2], role: `R max — Genleşme Deposu (${gdSideLabel}: 1${pGd})` },
+          [pGd]: { coil: sorted[0], role: `R min — OLTC Uzak / GD (${gdSideLabel}: 1${pGd})` },
           isLockedAyar: false,
-          ruleText: `YG Kuralı (OLTC ${oltcSideLabel}da, GD ${gdSideLabel}da): R min OLTC tarafına (1${pOltc}), R max Genleşme Deposu tarafına (1${pGd}) atandı.`
+          ruleText: `YG Kuralı (OLTC ${oltcSideLabel}da, GD ${gdSideLabel}da): OLTC'ye en uzak faza R min (1${pGd}), en yakın faza R max (1${pOltc}) atandı.`
         };
       }
 
+      const pNeutralNear = tankLayout.neutralSide === 'left' ? 'U' : 'W';
+      const pNeutralFar = tankLayout.neutralSide === 'left' ? 'W' : 'U';
+      const neutralNearLabel = tankLayout.neutralSide === 'left' ? 'Sol' : 'Sağ';
+      const neutralFarLabel = tankLayout.neutralSide === 'left' ? 'Sağ' : 'Sol';
       const neutralInfo = tankLayout.neutralSide === 'left' ? 'Nötr 2n Solda' : 'Nötr 2n Sağda';
       return {
-        [pOltc]: { coil: sorted[2], role: `R max — OLTC Tarafı (${oltcSideLabel}: 2${pOltc.toLowerCase()})` },
+        [pNeutralNear]: { coil: sorted[2], role: `R max — Nötr 2n Yakın (${neutralNearLabel}: 2${pNeutralNear.toLowerCase()})` },
         [pMid]: { coil: sorted[1], role: `R orta — Orta Faz (2${pMid.toLowerCase()})` },
-        [pGd]: { coil: sorted[0], role: `R min — Genleşme Deposu (${gdSideLabel}: 2${pGd.toLowerCase()})` },
+        [pNeutralFar]: { coil: sorted[0], role: `R min — Nötr 2n Uzak (${neutralFarLabel}: 2${pNeutralFar.toLowerCase()})` },
         isLockedAyar: false,
-        ruleText: `AG Kuralı (OLTC ${oltcSideLabel}da, GD ${gdSideLabel}da, ${neutralInfo}): R max OLTC tarafına (2${pOltc.toLowerCase()}), R min Genleşme Deposu tarafına (2${pGd.toLowerCase()}) atandı.`
+        ruleText: `AG Kuralı (${neutralInfo}): Nötre en uzak faza R min (2${pNeutralFar.toLowerCase()}), en yakın faza R max (2${pNeutralNear.toLowerCase()}) atandı.`
       };
     }
 
@@ -3497,7 +3501,7 @@
         <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8" /><title>Faz Yerleşim Raporu</title>
         <style>body{font-family:Inter,Arial,sans-serif;padding:20px;color:#0f172a;}</style></head>
         <body>
-          <p style="font-size:12px;color:#475569;margin-top:0;">Tarih: ${formatNowTimestamp()} | Kazan Yönü: ${tankLayout.oltcSide === 'right' ? 'Sol: GD / Sağ: OLTC' : 'Sol: OLTC / Sağ: GD'}</p>
+          <p style="font-size:12px;color:#475569;margin-top:0;">Tarih: ${formatNowTimestamp()} | Kazan Yönü: ${tankLayout.oltcSide === 'right' ? 'Sol: GD / Sağ: OLTC' : 'Sol: OLTC / Sağ: GD'} | Nötr (2n): ${tankLayout.neutralSide === 'left' ? 'Sol' : 'Sağ'}</p>
           ${blocksHtml}
           <script>window.onload=function(){window.print();};<\/script>
         </body></html>

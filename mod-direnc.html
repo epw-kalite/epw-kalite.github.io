@@ -165,7 +165,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
           <div class="sm:col-span-6">
             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Sargı Tipi *</label>
-            <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
               <button type="button" onclick="selectWindingType('AG')" id="btn-winding-AG"
                 class="winding-btn py-2.5 rounded-lg font-extrabold text-sm text-slate-600 hover:text-slate-900 transition">
                 AG
@@ -177,6 +177,10 @@
               <button type="button" onclick="selectWindingType('Ayar')" id="btn-winding-Ayar"
                 class="winding-btn py-2.5 rounded-lg font-extrabold text-sm text-slate-600 hover:text-slate-900 transition">
                 Ayar
+              </button>
+              <button type="button" onclick="selectWindingType('Tersiyer')" id="btn-winding-Tersiyer"
+                class="winding-btn py-2.5 rounded-lg font-extrabold text-sm text-slate-600 hover:text-slate-900 transition">
+                Tersiyer
               </button>
             </div>
             <input type="hidden" id="inputWindingType" value="YG" />
@@ -872,6 +876,7 @@
               <option value="AG">AG</option>
               <option value="YG">YG</option>
               <option value="Ayar">Ayar</option>
+              <option value="Tersiyer">Tersiyer</option>
             </select>
           </div>
           <div>
@@ -1516,6 +1521,10 @@
       if (navigator.onLine) syncWithGoogleSheets(false);
     }
 
+    function isTersiyerWinding(wt) {
+      return /^ters[iİı]yer$|^tw$/i.test(String(wt || '').trim());
+    }
+
     function selectWindingType(type) {
       document.getElementById('inputWindingType').value = type;
       document.querySelectorAll('.winding-btn').forEach(btn => {
@@ -1523,7 +1532,8 @@
       });
       const activeBtn = document.getElementById(`btn-winding-${type}`);
       if (activeBtn) {
-        activeBtn.className = 'winding-btn py-2.5 rounded-lg font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition';
+        const activeBg = isTersiyerWinding(type) ? 'bg-purple-600' : 'bg-indigo-600';
+        activeBtn.className = `winding-btn py-2.5 rounded-lg font-extrabold text-sm ${activeBg} text-white shadow-sm transition`;
       }
 
       const ayarWrapper = document.getElementById('ayarFixedPhaseWrapper');
@@ -2181,7 +2191,7 @@
     // =========================================================================
     function openManualGroupBuilderModal() {
       const lockedSet = getLockedCoilIdsSet();
-      const available = coils.filter(c => !lockedSet.has(c.id));
+      const available = coils.filter(c => !lockedSet.has(c.id) && !isTersiyerWinding(c.windingType));
 
       const distinctMvas = Array.from(new Set(available.map(c => parseTrNumber(c.mva)).filter(n => !isNaN(n) && n > 0)))
         .sort((a, b) => b - a);
@@ -2250,7 +2260,7 @@
 
     function renderBuilderModal() {
       const lockedSet = getLockedCoilIdsSet();
-      const available = coils.filter(c => !lockedSet.has(c.id));
+      const available = coils.filter(c => !lockedSet.has(c.id) && !isTersiyerWinding(c.windingType));
 
       // 1. MVA Butonları (büyükten küçüğe: 100 MVA, 62.5 MVA...)
       const mvaCounts = new Map();
@@ -3073,11 +3083,12 @@
       const agAvail = available.filter(c => c.windingType === 'AG').length;
       const ygAvail = available.filter(c => c.windingType === 'YG').length;
       const ayarAvail = available.filter(c => c.windingType === 'Ayar').length;
+      const terAvail = available.filter(c => isTersiyerWinding(c.windingType)).length;
 
       document.getElementById('kpiLockedGroups').textContent = lockedGroups.length;
       document.getElementById('kpiUsedCoils').textContent = lockedSet.size;
       document.getElementById('kpiAvailableCoils').textContent = available.length;
-      document.getElementById('kpiAvailableBreakdown').textContent = `AG: ${agAvail} • YG: ${ygAvail} • Ayar: ${ayarAvail}`;
+      document.getElementById('kpiAvailableBreakdown').textContent = `AG: ${agAvail} • YG: ${ygAvail} • Ayar: ${ayarAvail} • Tersiyer: ${terAvail}`;
       document.getElementById('kpiTotalPool').textContent = coils.length;
 
       // 2. Taslak Öneriler Paneli
@@ -3189,7 +3200,7 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
               ${filtered.map(c => {
-                const wClass = c.windingType === 'AG' ? 'bg-amber-100 text-amber-900' : c.windingType === 'YG' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-800';
+                const wClass = c.windingType === 'AG' ? 'bg-amber-100 text-amber-900' : c.windingType === 'YG' ? 'bg-indigo-100 text-indigo-800' : isTersiyerWinding(c.windingType) ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-slate-200 text-slate-800';
                 const fp = c.windingType === 'Ayar' ? formatFixedPhaseLabel(getCoilFixedPhase(c)) : '-';
                 return `
                   <tr class="hover:bg-slate-50">
@@ -3557,7 +3568,7 @@
       document.getElementById('editOperator').value = c.operator || '';
       document.getElementById('editProject').value = c.project || '';
       document.getElementById('editMva').value = c.mva || '';
-      document.getElementById('editWindingType').value = c.windingType || 'YG';
+      document.getElementById('editWindingType').value = isTersiyerWinding(c.windingType) ? 'Tersiyer' : (c.windingType || 'YG');
       document.getElementById('editConductor').value = c.conductor || 'Cu';
       document.getElementById('editAyarFixedPhase').value = getCoilFixedPhase(c) || '';
       document.getElementById('editCoilCode').value = c.coilCode || '';
@@ -3667,7 +3678,7 @@
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="min-w-0">
               <div class="flex items-center flex-wrap gap-1.5">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${c.windingType === 'YG' ? 'bg-indigo-100 text-indigo-700' : c.windingType === 'AG' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'}">${c.windingType}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${c.windingType === 'YG' ? 'bg-indigo-100 text-indigo-700' : c.windingType === 'AG' ? 'bg-amber-100 text-amber-800' : isTersiyerWinding(c.windingType) ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-slate-200 text-slate-700'}">${c.windingType}</span>
                 ${fixedBadgeHtml}
                 <span class="font-num font-extrabold text-xs text-slate-900 truncate">${c.coilCode}</span>
                 <span class="text-[11px] font-semibold text-slate-500 truncate">${c.wireBrand}</span>
@@ -3735,7 +3746,7 @@
             <td class="py-2.5 px-3 font-semibold text-slate-800">${c.operator}</td>
             <td class="py-2.5 px-3 font-num font-bold text-slate-900">${c.project}</td>
             <td class="py-2.5 px-3 font-num text-slate-700">${formatMvaDisplay(c.mva)}</td>
-            <td class="py-2.5 px-3 font-bold text-indigo-700">${c.windingType}</td>
+            <td class="py-2.5 px-3 font-bold ${isTersiyerWinding(c.windingType) ? '' : 'text-indigo-700'}">${isTersiyerWinding(c.windingType) ? `<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-900 border border-purple-300 text-[11px] font-extrabold">${c.windingType}</span>` : c.windingType}</td>
             <td class="py-2.5 px-3 font-semibold text-slate-700">${c.wireBrand}</td>
             <td class="py-2.5 px-3 font-semibold text-slate-600">${c.conductor}</td>
             <td class="py-2.5 px-3 font-num font-extrabold text-slate-900">${c.coilCode}</td>

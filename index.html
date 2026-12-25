@@ -996,6 +996,7 @@
     .tag-err { background: var(--err-bg); color: var(--err); border-color: var(--err-border); }
     .tag-info { background: var(--info-bg); color: var(--info); border-color: var(--info-border); }
     .tag-neutral { background: var(--surface-subtle); color: var(--text-secondary); border-color: var(--border); }
+    .tag-ter { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
 
     .table-wrap {
       overflow-x: auto; -webkit-overflow-scrolling: touch;
@@ -2509,8 +2510,8 @@
     }
 
     const MOD_URLS = {
-      direnc: "/mod-direnc.html?v=Sys0f2",
-      bobin_kk: "/mod-bobin-kk.html?v=Sys0f1",
+      direnc: "/mod-direnc.html?v=Sys0f3",
+      bobin_kk: "/mod-bobin-kk.html?v=Sys0f2",
       proses: "/mod-proses.html?v=Sys0f1",
       uygunsuzluk: "/mod-uygunsuzluk.html?v=Sys0f2"
     };
@@ -3595,21 +3596,30 @@
       const phToABC = { U: "A", V: "B", W: "C", A: "A", B: "B", C: "C" }[faz] || faz;
       const phToUVW = { A: "U", B: "V", C: "W", U: "U", V: "V", W: "W" }[faz] || faz;
 
+      function normWtype(w) {
+        const s = String(w || "").trim().toLocaleUpperCase("tr-TR");
+        if (s === "TERSİYER" || s === "TERSIYER" || s === "TW") return "TERSİYER";
+        return s;
+      }
+
       function findOne(wtype) {
+        const targetW = normWtype(wtype);
         return (Store.direnc || []).find(r => {
           if (r.resistance === "" || r.resistance === null || r.resistance === undefined || r.resistance === "-") return false;
           if (String(r.project || "").trim().toUpperCase() !== proj) return false;
-          if (String(r.windingType || "").trim().toUpperCase() !== wtype) return false;
+          if (normWtype(r.windingType) !== targetW) return false;
           const code = String(r.coilCode || "").trim().toUpperCase();
-          if (wtype === "AYAR") {
+          if (targetW === "AYAR") {
             const ap = String(r.assignedPhase || r.fixedPhase || "").trim().toUpperCase();
             return code === rumuz && (ap.startsWith(phToUVW) || ap.startsWith(phToABC));
           }
-          return code === `${rumuz} ${phToABC}` || code === `${rumuz} ${phToUVW}`;
+          return code === `${rumuz} ${phToABC}` || code === `${rumuz} ${phToUVW}` || (targetW === "TERSİYER" && code === rumuz);
         });
       }
 
-      if (tip.includes("YG") && tip.includes("AYAR")) {
+      const tipTr = String(bk.bobinTipi || "").trim().toLocaleUpperCase("tr-TR");
+      const hasTer = tipTr.includes("TERSİYER") || tipTr.includes("TERSIYER") || /\bTW\b/.test(tipTr);
+      if (tipTr.includes("YG") && tipTr.includes("AYAR")) {
         const rY = findOne("YG");
         const rA = findOne("AYAR");
         return {
@@ -3617,7 +3627,16 @@
           status: (rY && rA) ? `${rY.status} / ${rA.status}` : (rY ? rY.status : (rA ? rA.status : "Ölçüm Bekliyor"))
         };
       }
-      const w = tip.includes("AYAR") ? "AYAR" : (tip.includes("YG") ? "YG" : (tip.includes("AG") ? "AG" : ""));
+      if (hasTer && (tipTr.includes("AG") || tipTr.includes("YG") || tipTr.includes("AYAR"))) {
+        const otherW = tipTr.includes("YG") ? "YG" : (tipTr.includes("AG") ? "AG" : "AYAR");
+        const rO = findOne(otherW);
+        const rT = findOne("TERSİYER");
+        return {
+          text: `${otherW}: ${rO ? rO.resistance + " " + rO.unit : "-"} | Tersiyer: ${rT ? rT.resistance + " " + rT.unit : "-"}`,
+          status: (rO && rT) ? `${rO.status} / ${rT.status}` : (rO ? rO.status : (rT ? rT.status : "Ölçüm Bekliyor"))
+        };
+      }
+      const w = hasTer ? "TERSİYER" : (tipTr.includes("AYAR") ? "AYAR" : (tipTr.includes("YG") ? "YG" : (tipTr.includes("AG") ? "AG" : "")));
       if (!w) return { text: "—", status: "Ölçüm Bekliyor" };
       const hit = findOne(w);
       return hit
@@ -3846,10 +3865,11 @@
           });
         }
 
-        const wCounts = { "AG": 0, "YG": 0, "Ayar": 0, "YG-Ayar": 0 };
+        const wCounts = { "AG": 0, "YG": 0, "Ayar": 0, "Tersiyer": 0, "YG-Ayar": 0 };
         Store.direnc.forEach(c => {
           const wt = String(c.windingType || "").trim();
-          if (wCounts[wt] != null) wCounts[wt]++;
+          if (/ters[iİı]yer|^tw$/i.test(wt)) wCounts["Tersiyer"]++;
+          else if (wCounts[wt] != null) wCounts[wt]++;
           else if (/yg.*ayar/i.test(wt)) wCounts["YG-Ayar"]++;
           else if (/ayar/i.test(wt)) wCounts["Ayar"]++;
           else if (/yg/i.test(wt)) wCounts["YG"]++;
@@ -3877,7 +3897,7 @@
               }).join("")}
             </div>
           </div>
-          <div class="winding-strip">
+          <div class="winding-strip" style="grid-template-columns:repeat(auto-fit,minmax(84px,1fr));">
             ${Object.entries(wCounts).map(([k, v]) => `
               <div class="wind-pill">
                 <div class="wind-pill-lbl">${esc(k)}</div>
@@ -5364,7 +5384,7 @@
               <td class="mono" style="white-space:nowrap;">${esc(r.timestamp || "-")}</td>
               <td class="mono"><strong>${esc(r.project || "-")}</strong></td>
               <td class="mono">${esc(r.mva || "-")}</td>
-              <td>${esc(r.windingType || "-")}</td>
+              <td>${/ters[iİı]yer|\btw\b/i.test(String(r.windingType || "")) ? `<span class="tag tag-ter">${esc(r.windingType)}</span>` : esc(r.windingType || "-")}</td>
               <td class="mono">${esc(r.coilCode || "-")}</td>
               <td class="mono">${r.resistance !== "" && r.resistance != null ? esc(r.resistance + " " + (r.unit || "mΩ")) : "-"}</td>
               <td><span class="tag ${r.status === 'GEÇTİ' ? 'tag-ok' : (r.status === 'Havuzda' ? 'tag-info' : 'tag-warn')}">${esc(r.status === 'GEÇTİ' ? 'Onaylı' : (r.status || "-"))}</span></td>
@@ -5386,7 +5406,7 @@
               <td class="left mono" style="font-size:11px;color:var(--text-muted);">${esc(r.kayitId)}</td>
               <td class="mono" style="white-space:nowrap;">${esc(r.tarih || "-")}</td>
               <td class="mono"><strong>${esc(r.projeNo || "-")}</strong></td>
-              <td>${esc(r.bobinTipi || "-")}</td>
+              <td>${/ters[iİı]yer|\btw\b/i.test(String(r.bobinTipi || "")) ? `<span class="tag tag-ter">${esc(r.bobinTipi)}</span>` : esc(r.bobinTipi || "-")}</td>
               <td class="mono">${esc(r.faz || "-")}</td>
               <td class="mono">${esc(r.rumuz || "-")}</td>
               <td><span class="tag ${r.genelDurum === 'UYGUN' ? 'tag-ok' : 'tag-err'}">${esc(r.genelDurum || "-")}</span></td>

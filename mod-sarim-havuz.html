@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bobin Sarım Takip Havuzu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-sec: #334155;
+      --muted: #64748b;
+      --primary: #0f294a;
+      --primary-accent: #0c6aa8;
+      --primary-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #ecfdf5;
+      --ok-bd: #a7f3d0;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-bd: #fcd34d;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-bd: #fecaca;
+      --info: #0369a1;
+      --info-bg: #f0f9ff;
+      --info-bd: #bae6fd;
+      --purple: #6b21a8;
+      --purple-bg: #faf5ff;
+      --purple-bd: #e9d5ff;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* TOP STICKY BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, opacity 0.14s;
+      white-space: nowrap;
+    }
+
+    .btn-back:hover:not(:disabled) {
+      background: var(--subtle);
+      border-color: var(--primary-accent);
+      color: var(--primary);
+    }
+
+    .btn-back:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+
+    .title-wrap { min-width: 0; }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.015em;
+    }
+    .title-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sec);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+    .sync-dot.ok { background: #16a34a; }
+    .sync-dot.busy { background: #0284c7; animation: pulse 1s infinite; }
+    .sync-dot.err { background: #dc2626; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .btn-refresh {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s;
+      white-space: nowrap;
+    }
+
+    .btn-refresh:hover:not(:disabled) { background: #173a66; }
+    .btn-refresh:disabled { opacity: 0.6; cursor: wait; }
+
+    /* MAIN CONTAINER */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ALERT BANNER */
+    .error-banner {
+      display: none;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--err-bg);
+      border: 1px solid var(--err-bd);
+      color: var(--err);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .error-banner.show { display: block; }
+
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .kpi-card {
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.14s, transform 0.12s, box-shadow 0.14s;
+      box-shadow: var(--shadow);
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+    }
+
+    .kpi-card.active {
+      box-shadow: 0 0 0 2px rgba(12, 106, 168, 0.14);
+    }
+
+    .kpi-card.k-warn { border-left: 4px solid #d97706; }
+    .kpi-card.k-warn.active { border-color: #d97706; background: #fffdf5; }
+
+    .kpi-card.k-ok { border-left: 4px solid #16a34a; }
+    .kpi-card.k-ok.active { border-color: #16a34a; background: #f5fdf8; }
+
+    .kpi-card.k-info { border-left: 4px solid #0284c7; }
+    .kpi-card.k-info.active { border-color: #0284c7; background: #f5fbff; }
+
+    .kpi-card.k-purple { border-left: 4px solid #7c3aed; }
+    .kpi-card.k-purple.active { border-color: #7c3aed; background: #fcf9ff; }
+
+    .kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* MAIN TABS + VIEW CONTROLS */
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tabs-bar {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: var(--shadow);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-sec);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { background: var(--subtle); }
+    .tab-btn.active { background: var(--primary); color: #ffffff; }
+
+    .tab-cnt {
+      padding: 1px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--subtle);
+      color: var(--text-sec);
+    }
+    .tab-btn.active .tab-cnt {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .right-toggles {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg-toggle {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      padding: 6px 11px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary-accent);
+    }
+
+    /* FILTER TOOLBAR */
+    .toolbar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .toolbar-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 250px;
+      min-width: 200px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8.5px 32px 8.5px 34px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary-accent);
+      box-shadow: 0 0 0 3px rgba(12, 106, 168, 0.12);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: var(--subtle);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear.show { display: inline-flex; }
+
+    .select-ctl {
+      padding: 8.5px 10px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .select-ctl:focus {
+      border-color: var(--primary-accent);
+    }
+
+    .pills-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 5.5px 11px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-sec);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .filter-pill:hover { background: var(--subtle); }
+    .filter-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .result-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* TABLE CARD */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    thead th {
+      background: #f8fafc;
+      border-bottom: 1.5px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    tbody td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fbff; }
+
+    .rumuz-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--primary-accent);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: rgba(12, 106, 168, 0.35);
+      text-underline-offset: 2px;
+    }
+    .rumuz-link:hover {
+      color: var(--primary);
+      text-decoration-color: var(--primary);
+    }
+
+    /* STATUS TAGS */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .tag-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-bd); }
+    .tag-err { background: var(--err-bg); color: var(--err); border-color: var(--err-bd); }
+    .tag-info { background: var(--info-bg); color: var(--info); border-color: var(--info-bd); }
+    .tag-purple { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-bd); }
+    .tag-neu { background: var(--subtle); color: var(--muted); border-color: var(--border); }
+
+    .faz-tag {
+      display: inline-block;
+      padding: 2.5px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .faz-ag { background: #fef3c7; color: #92400e; }
+    .faz-yg { background: #e0e7ff; color: #3730a3; }
+    .faz-ayar { background: #e2e8f0; color: #334155; }
+
+    /* RUMUZ SUMMARY MATRIX CARDS */
+    .matrix-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rumuz-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rumuz-card.has-active {
+      border-left: 4px solid #d97706;
+    }
+
+    .rc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rc-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rc-phases {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .p-cell {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 5px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--subtle);
+      transition: transform 0.1s, border-color 0.14s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .p-cell:hover { transform: translateY(-1px); border-color: var(--primary-accent); }
+    .p-cell.st-done { background: var(--ok-bg); border-color: var(--ok-bd); }
+    .p-cell.st-active { background: var(--warn-bg); border-color: #f59e0b; }
+    .p-cell.st-note { background: #f8fafc; border-style: dashed; border-color: var(--border-strong); }
+    .p-cell.st-idle { background: #f8fafc; border-color: var(--border); opacity: 0.72; }
+
+    .p-name { font-size: 10.5px; font-weight: 800; color: var(--text); }
+    .p-stat { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .p-cell.st-done .p-stat { color: var(--ok); }
+    .p-cell.st-active .p-stat { color: var(--warn); }
+
+    .p-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 1px;
+    }
+    .mini-dot {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 4px;
+      line-height: 1.1;
+    }
+    .mini-dot.ok { background: #dcfce7; color: #166534; }
+    .mini-dot.miss { background: #fee2e2; color: #991b1b; }
+    .mini-dot.ret { background: #dc2626; color: #ffffff; }
+
+    /* RUMUZ DETAIL VIEW */
+    .detail-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .detail-header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detail-rumuz {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .detail-summary-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .loading-state {
+      padding: 44px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .rc-phases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .topbar { padding: 9px 12px; }
+      .container { padding: 10px 10px 28px; }
+      .kpi-val { font-size: 20px; }
+      .tab-btn { padding: 7px 10px; font-size: 12px; }
+      .title-sub { display: none; }
+    }
+  </style>
+
+  <script>
+    (function() {
+      window.__PORTAL_USER = "";
+      window.__portalPending = {};
+      window.addEventListener("message", function(ev) {
+        var d = ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.__portalRpcResp && window.__portalPending[d.reqId]) {
+          var cb = window.__portalPending[d.reqId];
+          delete window.__portalPending[d.reqId];
+          if (d.error) cb.reject(new Error(d.error));
+          else cb.resolve(d.result);
+        } else if (d.__portalEvent === "setUser") {
+          window.__PORTAL_USER = d.user || "";
+        } else if (d.__portalEvent === "refresh") {
+          if (typeof window.__onPortalRefresh === "function") window.__onPortalRefresh();
+        }
+      });
+      window.__portalCall = function(action, payload) {
+        return new Promise(function(resolve, reject) {
+          var reqId = "rpc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+          window.__portalPending[reqId] = { resolve: resolve, reject: reject };
+          window.parent.postMessage({ __portalRpcReq: true, reqId: reqId, action: action, payload: payload || {} }, "*");
+          setTimeout(function() {
+            if (window.__portalPending[reqId]) {
+              delete window.__portalPending[reqId];
+              reject(new Error("Portal yanıt zaman aşımı"));
+            }
+          }, 35000);
+        });
+      };
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ÜST ÇUBUK -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button type="button" id="btnBack" class="btn-back" onclick="goBack()" disabled title="Önceki görünüme dön (Esc)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Geri</span>
+        </button>
+        <div class="title-wrap">
+          <h1>Bobin Sarım Takip Havuzu</h1>
+          <div class="title-sub" id="headerSubtitle">Bobin Takip tablosundan salt okunur canlı sarım, direnç ve kalite kontrol izleme</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="sync-chip" id="syncChip">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">Hazırlanıyor...</span>
+        </span>
+        <button type="button" id="btnRefresh" class="btn-refresh" onclick="loadSarimData(true)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Yenile</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="errorBanner" class="error-banner"></div>
+
+    <!-- 4 TIKLANABİLİR KPI KARTI -->
+    <section id="kpiSection" class="kpi-grid">
+      <button type="button" class="kpi-card k-warn" id="kpiCardActive" onclick="jumpFromKpi('sarimda')">
+        <span class="kpi-lbl">Şu An Sarımda</span>
+        <span class="kpi-val mono" id="kpiActiveVal">0</span>
+        <span class="kpi-sub" id="kpiActiveSub">0 farklı rumuz aktif</span>
+      </button>
+      <button type="button" class="kpi-card k-ok" id="kpiCardDone" onclick="jumpFromKpi('bitti')">
+        <span class="kpi-lbl">Sarımı Biten Bobin</span>
+        <span class="kpi-val mono" id="kpiDoneVal">0</span>
+        <span class="kpi-sub" id="kpiDoneSub">Seçili kapsamda</span>
+      </button>
+      <button type="button" class="kpi-card k-info" id="kpiCardNoDir" onclick="jumpFromKpi('no_dir')">
+        <span class="kpi-lbl">Bitti — Direnç Bekleyen</span>
+        <span class="kpi-val mono" id="kpiNoDirVal">0</span>
+        <span class="kpi-sub" id="kpiNoDirSub">Ölçümü girilmemiş</span>
+      </button>
+      <button type="button" class="kpi-card k-purple" id="kpiCardNoKk" onclick="jumpFromKpi('no_kk')">
+        <span class="kpi-lbl">Bitti — KK Formu Bekleyen</span>
+        <span class="kpi-val mono" id="kpiNoKkVal">0</span>
+        <span class="kpi-sub" id="kpiNoKkSub">Kontrol formu eksik</span>
+      </button>
+    </section>
+
+    <!-- ANA LİSTE / MATRİS GÖRÜNÜMÜ -->
+    <section id="mainWorkspace">
+      <div class="nav-row">
+        <div class="tabs-bar" role="tablist">
+          <button type="button" id="tabBtnHavuz" class="tab-btn active" onclick="setMainTab('havuz')">
+            <span>Sarım Havuzu</span>
+            <span class="tab-cnt mono" id="tabCntHavuz">0</span>
+          </button>
+          <button type="button" id="tabBtnKontrol" class="tab-btn" onclick="setMainTab('kontrol')">
+            <span>Direnç & Kalite Kontrol</span>
+            <span class="tab-cnt mono" id="tabCntKontrol">0</span>
+          </button>
+        </div>
+
+        <div class="right-toggles">
+          <div class="seg-toggle" id="scopeToggleWrap" title="Kayıt kapsamı">
+            <button type="button" id="btnScope303" class="seg-btn active" onclick="setScope('303')">303+ Rumuzlu</button>
+            <button type="button" id="btnScopeAll" class="seg-btn" onclick="setScope('all')">Tüm Tablo</button>
+          </div>
+          <div class="seg-toggle" id="viewModeWrap">
+            <button type="button" id="btnModeList" class="seg-btn active" onclick="setViewMode('list')">Liste</button>
+            <button type="button" id="btnModeMatrix" class="seg-btn" onclick="setViewMode('matrix')">Rumuz Özeti (9 Faz)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ARAMA, FİLTRE VE SIRALAMA ÇUBUĞU -->
+      <div class="toolbar-card" style="margin-top:10px;">
+        <div class="toolbar-top">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="Rumuz (örn: 200090), proje, MVA veya makina ara..." oninput="onSearchInput()" />
+            <button type="button" id="btnClearSearch" class="search-clear" onclick="clearSearch()" title="Aramayı temizle">&times;</button>
+          </div>
+
+          <select id="windingFilter" class="select-ctl" onchange="onFilterControlChange()" title="Sargı Tipi">
+            <option value="ALL">Tüm Sargılar</option>
+            <option value="AG">Sadece AG</option>
+            <option value="YG">Sadece YG</option>
+            <option value="AYAR">Sadece AYAR</option>
+          </select>
+
+          <select id="sortSelect" class="select-ctl" onchange="onSortChange()" title="Sıralama"></select>
+        </div>
+
+        <div class="pills-row">
+          <div class="pill-group" id="subFilterPills"></div>
+          <span class="result-meta mono" id="resultMeta">0 kayıt</span>
+        </div>
+      </div>
+
+      <!-- İÇERİK ALANI -->
+      <div id="contentHost" style="margin-top:10px;">
+        <div class="table-card"><div class="loading-state">Veriler yükleniyor...</div></div>
+      </div>
+    </section>
+
+    <!-- RUMUZ DETAY GÖRÜNÜMÜ (9 FAZ TAM TABLO) -->
+    <section id="detailWorkspace" class="detail-panel hidden">
+      <div class="detail-header-card">
+        <div class="detail-title-row">
+          <button type="button" class="btn-back" onclick="goBack()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Listeye Dön</span>
+          </button>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="detail-rumuz mono" id="detRumuzTitle">-</span>
+              <span class="tag tag-info mono" id="detMvaTag">-</span>
+              <span class="tag tag-neu mono" id="detTpTag">-</span>
+              <span class="tag tag-neu mono" id="detSeriTag">-</span>
+            </div>
+            <div class="title-sub" id="detSubInfo">Tüm 9 fazın sarım, makina, direnç ve kalite kontrol durumu</div>
+          </div>
+        </div>
+        <div class="detail-summary-pills" id="detSummaryPills"></div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Faz</th>
+                <th>Sarım Durumu</th>
+                <th>Başlangıç</th>
+                <th>Bitiş</th>
+                <th>Makina</th>
+                <th>Direnç Ölçümü</th>
+                <th>Kalite Kontrol</th>
+              </tr>
+            </thead>
+            <tbody id="detailTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PHASE_ORDER = ["AG-A", "AG-B", "AG-C", "YG-A", "YG-B", "YG-C", "AYAR-A", "AYAR-B", "AYAR-C"];
+    const PHASE_INDEX = {};
+    PHASE_ORDER.forEach((p, idx) => { PHASE_INDEX[p] = idx; });
+
+    let rawData = { rows: [], fetchedAt: "", startFormRow: 303, totalRumuz: 0 };
+    let portalDirenc = [];
+    let portalBobinKK = [];
+    let flatCoils = [];
+    let rumuzMap = {};
+    let isLoading = false;
+
+    const ui = {
+      screen: "main",       // "main" | "detail"
+      detailRumuz: "",
+      mainTab: "havuz",     // "havuz" | "kontrol"
+      scope: "303",         // "303" | "all"
+      viewMode: "list",     // "list" | "matrix"
+      havuzFilter: "sarimda", // "sarimda" | "bitti" | "all"
+      kontrolFilter: "eksik", // "eksik" | "no_dir" | "no_kk" | "tamam" | "all"
+      windingFilter: "ALL",
+      search: "",
+      sortBy: "date_desc"
+    };
+
+    const navHistory = [];
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function stripMachine(txt) {
+      const s = String(txt || "").replace(/\s*\d+\s*\.\s*(?:Yatay|Dik)\s*/gi, " ").replace(/\s+/g, " ").trim();
+      return s === "+" ? "" : s;
+    }
+
+    function parseTrDateMs(str) {
+      const s = stripMachine(str);
+      if (!s) return 0;
+      let m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+      if (m) {
+        return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0)).getTime();
+      }
+      m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/);
+      if (m) {
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0)).getTime();
+      }
+      return 0;
+    }
+
+    function parseMvaNum(str) {
+      const m = String(str || "").replace(",", ".").match(/\d+(?:\.\d+)?/);
+      return m ? parseFloat(m[0]) : 0;
+    }
+
+    function cleanTp(tp) {
+      return String(tp || "").replace(/^EMPT\s+/i, "").replace(/^EPT\s+/i, "").trim();
+    }
+
+    function setSyncState(mode, txt) {
+      const dot = document.getElementById("syncDot");
+      const el = document.getElementById("syncText");
+      if (dot) dot.className = "sync-dot " + (mode || "");
+      if (el) el.textContent = txt || "";
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      if (!el) return;
+      if (!msg) {
+        el.textContent = "";
+        el.classList.remove("show");
+      } else {
+        el.textContent = msg;
+        el.classList.add("show");
+      }
+    }
+
+    // =========================================================================
+    // ÇAPRAZ EŞLEŞTİRME: PORTAL DİRENÇ & BOBİN SARIM KK
+    // =========================================================================
+    function buildCrossMaps() {
+      const dMap = {};
+      (portalDirenc || []).forEach(r => {
+        if (r.resistance === "" || r.resistance === null || r.resistance === undefined || r.resistance === "-") return;
+        const wt = String(r.windingType || "").trim().toLocaleUpperCase("tr-TR");
+        if (wt !== "AG" && wt !== "YG" && wt !== "AYAR") return;
+        const code = String(r.coilCode || "").trim().toLocaleUpperCase("tr-TR");
+        const m = code.match(/^(\d{4,})(?:\s+([ABCUVW]))?$/);
+        if (!m) return;
+        const rmz = m[1];
+        let phRaw = m[2] || "";
+        if (wt === "AYAR") {
+          const ap = String(r.assignedPhase || r.fixedPhase || "").trim().toLocaleUpperCase("tr-TR");
+          const mp = ap.match(/\(([ABC])\)/);
+          phRaw = mp ? mp[1] : (ap ? ap.charAt(0) : phRaw);
+        }
+        const phAbc = ({ U: "A", V: "B", W: "C", A: "A", B: "B", C: "C" })[phRaw] || phRaw;
+        if (phAbc !== "A" && phAbc !== "B" && phAbc !== "C") return;
+        const key = rmz + "|" + wt + "-" + phAbc;
+        dMap[key] = {
+          text: String(r.resistance) + " " + (r.unit || "mΩ"),
+          status: String(r.status || "Havuzda").trim()
+        };
+      });
+
+      const kMap = {};
+      (portalBobinKK || []).forEach(b => {
+        const rmz = String(b.rumuz || "").trim();
+        const fazRaw = String(b.faz || "").trim().toLocaleUpperCase("tr-TR");
+        const phAbc = ({ U: "A", V: "B", W: "C", A: "A", B: "B", C: "C" })[fazRaw] || fazRaw;
+        if (!rmz || (phAbc !== "A" && phAbc !== "B" && phAbc !== "C")) return;
+        const tip = String(b.bobinTipi || "").trim().toLocaleUpperCase("tr-TR");
+        const durum = String(b.genelDurum || "UYGUN").trim();
+        ["AG", "YG", "AYAR"].forEach(wt => {
+          if (tip.indexOf(wt) !== -1) {
+            kMap[rmz + "|" + wt + "-" + phAbc] = durum;
+          }
+        });
+      });
+
+      return { dMap, kMap };
+    }
+
+    function rebuildProcessedData() {
+      const { dMap, kMap } = buildCrossMaps();
+      flatCoils = [];
+      rumuzMap = {};
+
+      (rawData.rows || []).forEach(row => {
+        const rmz = String(row.rumuz || "").trim();
+        if (!rmz) return;
+        const tpShort = cleanTp(row.tpNo);
+        const mvaStr = String(row.mva || "").trim();
+        const mvaNum = parseMvaNum(mvaStr);
+        const phasesObj = row.phases || {};
+
+        const phaseList = [];
+        let latestTs = 0;
+        let doneCnt = 0, activeCnt = 0, noteCnt = 0, idleCnt = 0;
+        let doneDirOk = 0, doneKkOk = 0;
+
+        PHASE_ORDER.forEach(faz => {
+          const p = phasesObj[faz] || { s: "idle", st: "", en: "", m: "", nt: "" };
+          const stCode = p.s || "idle";
+          const startDt = stripMachine(p.st);
+          const endDt = stripMachine(p.en);
+          const startMs = parseTrDateMs(startDt);
+          const endMs = parseTrDateMs(endDt);
+          const sortMs = endMs || startMs || 0;
+          if (sortMs > latestTs) latestTs = sortMs;
+
+          const dr = dMap[rmz + "|" + faz] || null;
+          const kk = kMap[rmz + "|" + faz] || "";
+
+          if (stCode === "done") {
+            doneCnt++;
+            if (dr) doneDirOk++;
+            if (kk) doneKkOk++;
+          } else if (stCode === "active") {
+            activeCnt++;
+          } else if (stCode === "note") {
+            noteCnt++;
+          } else {
+            idleCnt++;
+          }
+
+          const winding = faz.split("-")[0];
+          const item = {
+            rumuz: rmz,
+            tpNo: row.tpNo || "",
+            tpShort: tpShort,
+            seriNo: row.seriNo || "",
+            mva: mvaStr,
+            mvaNum: mvaNum,
+            kv: row.kv || "",
+            hasForm303: Boolean(row.hasForm303),
+            faz: faz,
+            fazIdx: PHASE_INDEX[faz],
+            winding: winding,
+            status: stCode, // done | active | note | idle
+            startDt: startDt,
+            endDt: endDt,
+            startMs: startMs,
+            endMs: endMs,
+            sortMs: sortMs,
+            makina: p.m || "",
+            noteTxt: p.nt || "",
+            direnc: dr,
+            kk: kk
+          };
+          phaseList.push(item);
+          flatCoils.push(item);
+        });
+
+        rumuzMap[rmz] = {
+          rumuz: rmz,
+          tpNo: row.tpNo || "",
+          tpShort: tpShort,
+          seriNo: row.seriNo || "",
+          mva: mvaStr,
+          mvaNum: mvaNum,
+          kv: row.kv || "",
+          hasForm303: Boolean(row.hasForm303),
+          latestTs: latestTs,
+          doneCnt: doneCnt,
+          activeCnt: activeCnt,
+          noteCnt: noteCnt,
+          idleCnt: idleCnt,
+          doneDirOk: doneDirOk,
+          doneKkOk: doneKkOk,
+          phases: phaseList
+        };
+      });
+    }
+
+    // =========================================================================
+    // CANLI VERİ YÜKLEME (PORTAL RPC ÜZERİNDEN SALT OKUNUR)
+    // =========================================================================
+    async function loadSarimData(forceRefresh) {
+      if (isLoading) return;
+      isLoading = true;
+      const btn = document.getElementById("btnRefresh");
+      if (btn) btn.disabled = true;
+      setSyncState("busy", forceRefresh ? "Yenileniyor..." : "Yükleniyor...");
+      showError("");
+
+      try {
+        const res = await window.__portalCall("sarim_havuz_get", { forceRefresh: Boolean(forceRefresh) });
+        rawData = {
+          rows: Array.isArray(res && res.rows) ? res.rows : [],
+          fetchedAt: (res && res.fetchedAt) || "",
+          startFormRow: (res && res.startFormRow) || 303,
+          totalRumuz: (res && res.totalRumuz) || 0
+        };
+        if (res && Array.isArray(res.direnc)) portalDirenc = res.direnc;
+        if (res && Array.isArray(res.bobinKK)) portalBobinKK = res.bobinKK;
+
+        rebuildProcessedData();
+        setSyncState("ok", "Güncel • " + (rawData.fetchedAt || "Az önce"));
+        renderAll();
+      } catch (err) {
+        setSyncState("err", "Bağlantı hatası");
+        showError("Sarım havuzu verisi çekilemedi: " + (err && err.message ? err.message : err));
+      } finally {
+        isLoading = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    window.__onPortalRefresh = function() {
+      loadSarimData(false);
+    };
+
+    // =========================================================================
+    // GERİ TUŞU & GEÇMİŞ YÖNETİMİ
+    // =========================================================================
+    function snapshotState() {
+      return {
+        screen: ui.screen,
+        detailRumuz: ui.detailRumuz,
+        mainTab: ui.mainTab,
+        scope: ui.scope,
+        viewMode: ui.viewMode,
+        havuzFilter: ui.havuzFilter,
+        kontrolFilter: ui.kontrolFilter,
+        windingFilter: ui.windingFilter,
+        search: ui.search,
+        sortBy: ui.sortBy,
+        scrollY: window.scrollY || 0
+      };
+    }
+
+    function pushHistory() {
+      navHistory.push(snapshotState());
+      if (navHistory.length > 40) navHistory.shift();
+      updateBackBtn();
+    }
+
+    function updateBackBtn() {
+      const btn = document.getElementById("btnBack");
+      if (btn) btn.disabled = navHistory.length === 0;
+    }
+
+    function goBack() {
+      if (navHistory.length === 0) return;
+      const prev = navHistory.pop();
+      Object.assign(ui, {
+        screen: prev.screen,
+        detailRumuz: prev.detailRumuz,
+        mainTab: prev.mainTab,
+        scope: prev.scope,
+        viewMode: prev.viewMode,
+        havuzFilter: prev.havuzFilter,
+        kontrolFilter: prev.kontrolFilter,
+        windingFilter: prev.windingFilter,
+        search: prev.search,
+        sortBy: prev.sortBy
+      });
+      syncControlsFromUi();
+      renderAll();
+      window.scrollTo({ top: prev.scrollY || 0, behavior: "instant" });
+      updateBackBtn();
+    }
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape" && ui.screen === "detail") {
+        goBack();
+      }
+    });
+
+    // =========================================================================
+    // ETKİLEŞİM & FİLTRE KONTROLLERİ
+    // =========================================================================
+    function syncControlsFromUi() {
+      const sInp = document.getElementById("searchInput");
+      if (sInp && sInp.value !== ui.search) sInp.value = ui.search;
+      const clr = document.getElementById("btnClearSearch");
+      if (clr) clr.classList.toggle("show", Boolean(ui.search));
+      const wSel = document.getElementById("windingFilter");
+      if (wSel) wSel.value = ui.windingFilter;
+    }
+
+    function setMainTab(tab) {
+      if (ui.screen === "main" && ui.mainTab === tab) return;
+      pushHistory();
+      ui.screen = "main";
+      ui.mainTab = tab;
+      if (tab === "kontrol") ui.viewMode = "list";
+      renderAll();
+    }
+
+    function setScope(sc) {
+      if (ui.scope === sc) return;
+      pushHistory();
+      ui.scope = sc;
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      if (ui.viewMode === mode) return;
+      pushHistory();
+      ui.viewMode = mode;
+      renderAll();
+    }
+
+    function setSubFilter(val) {
+      if (ui.mainTab === "havuz") {
+        if (ui.havuzFilter === val) return;
+        pushHistory();
+        ui.havuzFilter = val;
+      } else {
+        if (ui.kontrolFilter === val) return;
+        pushHistory();
+        ui.kontrolFilter = val;
+      }
+      renderAll();
+    }
+
+    function jumpFromKpi(kind) {
+      pushHistory();
+      ui.screen = "main";
+      if (kind === "sarimda") {
+        ui.mainTab = "havuz";
+        ui.havuzFilter = "sarimda";
+        ui.viewMode = "list";
+        ui.sortBy = "date_desc";
+      } else if (kind === "bitti") {
+        ui.mainTab = "havuz";
+        ui.havuzFilter = "bitti";
+        ui.viewMode = "list";
+        ui.sortBy = "date_desc";
+      } else if (kind === "no_dir") {
+        ui.mainTab = "kontrol";
+        ui.kontrolFilter = "no_dir";
+        ui.viewMode = "list";
+        ui.sortBy = "date_desc";
+      } else if (kind === "no_kk") {
+        ui.mainTab = "kontrol";
+        ui.kontrolFilter = "no_kk";
+        ui.viewMode = "list";
+        ui.sortBy = "date_desc";
+      }
+      renderAll();
+    }
+
+    function openRumuzDetail(rmz) {
+      if (!rumuzMap[rmz]) return;
+      pushHistory();
+      ui.screen = "detail";
+      ui.detailRumuz = rmz;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function onSearchInput() {
+      ui.search = document.getElementById("searchInput").value.trim();
+      document.getElementById("btnClearSearch").classList.toggle("show", Boolean(ui.search));
+      renderMainBody();
+    }
+
+    function clearSearch() {
+      ui.search = "";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("btnClearSearch").classList.remove("show");
+      renderMainBody();
+    }
+
+    function onFilterControlChange() {
+      ui.windingFilter = document.getElementById("windingFilter").value;
+      renderMainBody();
+    }
+
+    function onSortChange() {
+      ui.sortBy = document.getElementById("sortSelect").value;
+      renderMainBody();
+    }
+
+    // =========================================================================
+    // FİLTRELEME VE SIRALAMA MANTIĞI
+    // =========================================================================
+    function getScopeCoils() {
+      // Arama yapıldığında tüm 144 rumuz içinde arar; arama boşsa seçili kapsamı (303+ veya tümü) uygular
+      if (ui.search) return flatCoils;
+      if (ui.scope === "303") return flatCoils.filter(c => c.hasForm303);
+      return flatCoils;
+    }
+
+    function getScopeRumuzList() {
+      const all = Object.values(rumuzMap);
+      if (ui.search) return all;
+      if (ui.scope === "303") return all.filter(r => r.hasForm303);
+      return all;
+    }
+
+    function matchesSearchText(q, fields) {
+      if (!q) return true;
+      const needle = q.toLocaleLowerCase("tr-TR");
+      return fields.some(f => String(f || "").toLocaleLowerCase("tr-TR").indexOf(needle) !== -1);
+    }
+
+    function sortCoils(list) {
+      const arr = list.slice();
+      const s = ui.sortBy;
+      arr.sort((a, b) => {
+        if (s === "date_desc") return (b.sortMs - a.sortMs) || b.rumuz.localeCompare(a.rumuz, "tr-TR", { numeric: true }) || (a.fazIdx - b.fazIdx);
+        if (s === "date_asc") return ((a.sortMs || 9e15) - (b.sortMs || 9e15)) || a.rumuz.localeCompare(b.rumuz, "tr-TR", { numeric: true }) || (a.fazIdx - b.fazIdx);
+        if (s === "rumuz_desc") return b.rumuz.localeCompare(a.rumuz, "tr-TR", { numeric: true }) || (a.fazIdx - b.fazIdx);
+        if (s === "rumuz_asc") return a.rumuz.localeCompare(b.rumuz, "tr-TR", { numeric: true }) || (a.fazIdx - b.fazIdx);
+        if (s === "mva_desc") return (b.mvaNum - a.mvaNum) || (b.sortMs - a.sortMs) || (a.fazIdx - b.fazIdx);
+        if (s === "makina_asc") return (a.makina || "ZZZ").localeCompare(b.makina || "ZZZ", "tr-TR", { numeric: true }) || (b.sortMs - a.sortMs);
+        if (s === "faz_asc") return (a.fazIdx - b.fazIdx) || (b.sortMs - a.sortMs);
+        return (b.sortMs - a.sortMs);
+      });
+      return arr;
+    }
+
+    function sortRumuzList(list) {
+      const arr = list.slice();
+      const s = ui.sortBy;
+      arr.sort((a, b) => {
+        if (s === "date_desc") return (b.latestTs - a.latestTs) || b.rumuz.localeCompare(a.rumuz, "tr-TR", { numeric: true });
+        if (s === "date_asc") return ((a.latestTs || 9e15) - (b.latestTs || 9e15)) || a.rumuz.localeCompare(b.rumuz, "tr-TR", { numeric: true });
+        if (s === "rumuz_desc") return b.rumuz.localeCompare(a.rumuz, "tr-TR", { numeric: true });
+        if (s === "rumuz_asc") return a.rumuz.localeCompare(b.rumuz, "tr-TR", { numeric: true });
+        if (s === "mva_desc") return (b.mvaNum - a.mvaNum) || (b.latestTs - a.latestTs);
+        return (b.activeCnt - a.activeCnt) || (b.latestTs - a.latestTs);
+      });
+      return arr;
+    }
+
+    // =========================================================================
+    // RENDER FONKSİYONLARI
+    // =========================================================================
+    function renderAll() {
+      updateBackBtn();
+      syncControlsFromUi();
+      renderKpis();
+
+      const mainSec = document.getElementById("mainWorkspace");
+      const detSec = document.getElementById("detailWorkspace");
+      const kpiSec = document.getElementById("kpiSection");
+
+      if (ui.screen === "detail" && rumuzMap[ui.detailRumuz]) {
+        mainSec.classList.add("hidden");
+        kpiSec.classList.add("hidden");
+        detSec.classList.remove("hidden");
+        renderDetailView();
+      } else {
+        ui.screen = "main";
+        detSec.classList.add("hidden");
+        kpiSec.classList.remove("hidden");
+        mainSec.classList.remove("hidden");
+        renderMainControls();
+        renderMainBody();
+      }
+    }
+
+    function renderKpis() {
+      const scoped = ui.scope === "303" ? flatCoils.filter(c => c.hasForm303) : flatCoils;
+      const activeList = scoped.filter(c => c.status === "active");
+      const activeRumuzCnt = new Set(activeList.map(c => c.rumuz)).size;
+      const doneList = scoped.filter(c => c.status === "done");
+      const noDirCnt = doneList.filter(c => !c.direnc).length;
+      const noKkCnt = doneList.filter(c => !c.kk).length;
+      const bothOkCnt = doneList.filter(c => c.direnc && c.kk).length;
+
+      document.getElementById("kpiActiveVal").textContent = activeList.length;
+      document.getElementById("kpiActiveSub").textContent = activeRumuzCnt + " farklı rumuz aktif";
+      document.getElementById("kpiDoneVal").textContent = doneList.length;
+      document.getElementById("kpiDoneSub").textContent = "Direnç & KK tam: " + bothOkCnt;
+      document.getElementById("kpiNoDirVal").textContent = noDirCnt;
+      document.getElementById("kpiNoDirSub").textContent = (ui.scope === "303" ? "303+ biten" : "Tümü biten") + ", ölçüm eksik";
+      document.getElementById("kpiNoKkVal").textContent = noKkCnt;
+      document.getElementById("kpiNoKkSub").textContent = (ui.scope === "303" ? "303+ biten" : "Tümü biten") + ", form eksik";
+
+      document.getElementById("kpiCardActive").classList.toggle("active", ui.screen === "main" && ui.mainTab === "havuz" && ui.havuzFilter === "sarimda");
+      document.getElementById("kpiCardDone").classList.toggle("active", ui.screen === "main" && ui.mainTab === "havuz" && ui.havuzFilter === "bitti");
+      document.getElementById("kpiCardNoDir").classList.toggle("active", ui.screen === "main" && ui.mainTab === "kontrol" && ui.kontrolFilter === "no_dir");
+      document.getElementById("kpiCardNoKk").classList.toggle("active", ui.screen === "main" && ui.mainTab === "kontrol" && ui.kontrolFilter === "no_kk");
+
+      document.getElementById("tabCntHavuz").textContent = activeList.length + doneList.length;
+      document.getElementById("tabCntKontrol").textContent = doneList.filter(c => !c.direnc || !c.kk).length;
+
+      const r303Cnt = Object.values(rumuzMap).filter(r => r.hasForm303).length;
+      const rAllCnt = Object.keys(rumuzMap).length;
+      document.getElementById("btnScope303").textContent = "303+ Rumuzlu (" + r303Cnt + ")";
+      document.getElementById("btnScopeAll").textContent = "Tüm Tablo (" + rAllCnt + ")";
+    }
+
+    function renderMainControls() {
+      document.getElementById("tabBtnHavuz").classList.toggle("active", ui.mainTab === "havuz");
+      document.getElementById("tabBtnKontrol").classList.toggle("active", ui.mainTab === "kontrol");
+      document.getElementById("btnScope303").classList.toggle("active", ui.scope === "303");
+      document.getElementById("btnScopeAll").classList.toggle("active", ui.scope === "all");
+
+      const vmWrap = document.getElementById("viewModeWrap");
+      vmWrap.classList.toggle("hidden", ui.mainTab !== "havuz");
+      document.getElementById("btnModeList").classList.toggle("active", ui.viewMode === "list");
+      document.getElementById("btnModeMatrix").classList.toggle("active", ui.viewMode === "matrix");
+
+      // Sıralama seçenekleri
+      const sortSel = document.getElementById("sortSelect");
+      const sortOpts = (ui.mainTab === "havuz" && ui.viewMode === "matrix")
+        ? [
+            ["date_desc", "Sırala: Tarih (En Yeni)"],
+            ["date_asc", "Sırala: Tarih (En Eski)"],
+            ["rumuz_desc", "Sırala: Rumuz (Büyükten Küçüğe)"],
+            ["rumuz_asc", "Sırala: Rumuz (Küçükten Büyüğe)"],
+            ["mva_desc", "Sırala: MVA (Yüksekten Düşüğe)"]
+          ]
+        : [
+            ["date_desc", "Sırala: Tarih (En Yeni)"],
+            ["date_asc", "Sırala: Tarih (En Eski)"],
+            ["rumuz_desc", "Sırala: Rumuz (Büyükten Küçüğe)"],
+            ["rumuz_asc", "Sırala: Rumuz (Küçükten Büyüğe)"],
+            ["mva_desc", "Sırala: MVA (Yüksekten Düşüğe)"],
+            ["makina_asc", "Sırala: Makina"],
+            ["faz_asc", "Sırala: Faz (AG → YG → AYAR)"]
+          ];
+      if (!sortOpts.some(o => o[0] === ui.sortBy)) ui.sortBy = "date_desc";
+      sortSel.innerHTML = sortOpts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("");
+      sortSel.value = ui.sortBy;
+
+      // Alt filtre hapları
+      const pillsBox = document.getElementById("subFilterPills");
+      if (ui.mainTab === "havuz") {
+        const pills = [
+          ["sarimda", "Şu An Sarımda"],
+          ["bitti", "Sarımı Bitenler"],
+          ["all", "Tümü"]
+        ];
+        pillsBox.innerHTML = pills.map(([val, lbl]) =>
+          `<button type="button" class="filter-pill ${ui.havuzFilter === val ? "active" : ""}" onclick="setSubFilter('${val}')">${lbl}</button>`
+        ).join("");
+      } else {
+        const pills = [
+          ["eksik", "Eksik Kontrolü Olanlar"],
+          ["no_dir", "Direnç Yapılmadı"],
+          ["no_kk", "KK Formu Yapılmadı"],
+          ["tamam", "İkisi de Tamam"],
+          ["all", "Tümü (Bitenler)"]
+        ];
+        pillsBox.innerHTML = pills.map(([val, lbl]) =>
+          `<button type="button" class="filter-pill ${ui.kontrolFilter === val ? "active" : ""}" onclick="setSubFilter('${val}')">${lbl}</button>`
+        ).join("");
+      }
+    }
+
+    function fazBadgeHtml(faz) {
+      const cls = faz.startsWith("AG") ? "faz-ag" : (faz.startsWith("YG") ? "faz-yg" : "faz-ayar");
+      return `<span class="faz-tag mono ${cls}">${esc(faz)}</span>`;
+    }
+
+    function sarimBadgeHtml(c) {
+      if (c.status === "done") return '<span class="tag tag-ok">Bitti</span>';
+      if (c.status === "active") return '<span class="tag tag-warn">Sarımda</span>';
+      if (c.status === "note") return '<span class="tag tag-neu" title="' + esc(c.noteTxt) + '">Dış / Birleşik</span>';
+      return '<span class="tag tag-neu">Başlamadı</span>';
+    }
+
+    function direncCellHtml(c) {
+      if (c.status === "note") return '<span class="tag tag-neu">—</span>';
+      if (c.direnc) {
+        const cls = c.direnc.status === "GEÇTİ" ? "tag-ok" : (c.direnc.status === "RED" ? "tag-err" : "tag-info");
+        return `<span class="tag ${cls} mono">${esc(c.direnc.text)}</span>`;
+      }
+      return c.status === "done"
+        ? '<span class="tag tag-err">Yapılmadı</span>'
+        : '<span style="color:var(--muted);">—</span>';
+    }
+
+    function kkCellHtml(c) {
+      if (c.status === "note") return '<span class="tag tag-neu">—</span>';
+      if (c.kk) {
+        const cls = c.kk === "UYGUN" ? "tag-ok" : "tag-err";
+        return `<span class="tag ${cls}">${esc(c.kk)}</span>`;
+      }
+      return c.status === "done"
+        ? '<span class="tag tag-err">Yapılmadı</span>'
+        : '<span style="color:var(--muted);">—</span>';
+    }
+
+    function renderMainBody() {
+      const host = document.getElementById("contentHost");
+      const metaEl = document.getElementById("resultMeta");
+
+      if (ui.mainTab === "havuz" && ui.viewMode === "matrix") {
+        let rList = getScopeRumuzList().filter(r => {
+          if (ui.havuzFilter === "sarimda" && r.activeCnt === 0) return false;
+          if (ui.havuzFilter === "bitti" && r.doneCnt === 0) return false;
+          if (ui.search && !matchesSearchText(ui.search, [r.rumuz, r.tpNo, r.seriNo, r.mva, ...r.phases.map(p => p.makina)])) return false;
+          return true;
+        });
+        rList = sortRumuzList(rList);
+        metaEl.textContent = rList.length + " rumuz";
+
+        if (rList.length === 0) {
+          host.innerHTML = '<div class="table-card"><div class="empty-state">Seçili filtre veya aramaya uygun rumuz bulunamadı.</div></div>';
+          return;
+        }
+
+        host.innerHTML = '<div class="matrix-grid">' + rList.map(r => {
+          const phasesHtml = r.phases.map(p => {
+            if (ui.windingFilter !== "ALL" && p.winding !== ui.windingFilter) {
+              return `<div class="p-cell st-idle" style="opacity:0.25;" onclick="openRumuzDetail('${esc(r.rumuz)}')"><span class="p-name mono">${esc(p.faz)}</span><span class="p-stat">—</span></div>`;
+            }
+            const stCls = p.status === "done" ? "st-done" : (p.status === "active" ? "st-active" : (p.status === "note" ? "st-note" : "st-idle"));
+            const subTxt = p.status === "active"
+              ? (p.makina || "Sarımda")
+              : (p.status === "done" ? (p.endDt ? p.endDt.split(" ")[0] : "Bitti") : (p.status === "note" ? "Dış/Bir." : "—"));
+            const dots = p.status === "done"
+              ? `<div class="p-dots"><span class="mini-dot ${p.direnc ? "ok" : "miss"}" title="${p.direnc ? "Direnç: " + esc(p.direnc.text) : "Direnç ölçülmedi"}">D</span><span class="mini-dot ${p.kk ? (p.kk === "UYGUN" ? "ok" : "ret") : "miss"}" title="${p.kk ? "KK: " + esc(p.kk) : "KK formu yok"}">K</span></div>`
+              : "";
+            return `
+              <div class="p-cell ${stCls}" onclick="openRumuzDetail('${esc(r.rumuz)}')" title="${esc(p.faz)}${p.makina ? " • " + esc(p.makina) : ""}">
+                <span class="p-name mono">${esc(p.faz)}</span>
+                <span class="p-stat mono">${esc(subTxt)}</span>
+                ${dots}
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <div class="rumuz-card ${r.activeCnt > 0 ? "has-active" : ""}">
+              <div class="rc-head">
+                <div class="rc-meta">
+                  <button type="button" class="rumuz-link" style="font-size:14.5px;" onclick="openRumuzDetail('${esc(r.rumuz)}')">${esc(r.rumuz)}</button>
+                  ${r.mva ? `<span class="tag tag-info mono">${esc(r.mva)} MVA</span>` : ""}
+                  ${r.tpShort ? `<span class="tag tag-neu mono">${esc(r.tpShort)}</span>` : ""}
+                  ${r.seriNo ? `<span class="tag tag-neu mono">Seri ${esc(r.seriNo)}</span>` : ""}
+                </div>
+                <div class="rc-meta">
+                  ${r.activeCnt > 0 ? `<span class="tag tag-warn mono">${r.activeCnt} Sarımda</span>` : ""}
+                  <span class="tag tag-ok mono">${r.doneCnt} Bitti</span>
+                  <span class="tag tag-neu mono">D: ${r.doneDirOk}/${r.doneCnt} · KK: ${r.doneKkOk}/${r.doneCnt}</span>
+                </div>
+              </div>
+              <div class="rc-phases">${phasesHtml}</div>
+            </div>
+          `;
+        }).join("") + '</div>';
+        return;
+      }
+
+      // LİSTE GÖRÜNÜMÜ (Sarım Havuzu veya Direnç & Kalite Kontrol)
+      let list = getScopeCoils().filter(c => {
+        if (ui.windingFilter !== "ALL" && c.winding !== ui.windingFilter) return false;
+        if (ui.mainTab === "havuz") {
+          if (ui.havuzFilter === "sarimda" && c.status !== "active") return false;
+          if (ui.havuzFilter === "bitti" && c.status !== "done") return false;
+          if (ui.havuzFilter === "all" && !ui.search && c.status === "idle") return false;
+        } else {
+          if (c.status !== "done") return false;
+          if (ui.kontrolFilter === "eksik" && c.direnc && c.kk) return false;
+          if (ui.kontrolFilter === "no_dir" && c.direnc) return false;
+          if (ui.kontrolFilter === "no_kk" && c.kk) return false;
+          if (ui.kontrolFilter === "tamam" && (!c.direnc || !c.kk)) return false;
+        }
+        if (ui.search && !matchesSearchText(ui.search, [c.rumuz, c.tpNo, c.seriNo, c.mva, c.faz, c.makina, c.startDt, c.endDt])) return false;
+        return true;
+      });
+
+      list = sortCoils(list);
+      metaEl.textContent = list.length + " bobin" + (ui.search ? " (tüm tabloda arandı)" : "");
+
+      if (list.length === 0) {
+        host.innerHTML = '<div class="table-card"><div class="empty-state">Seçili filtre veya aramaya uygun bobin kaydı bulunamadı.</div></div>';
+        return;
+      }
+
+      if (ui.mainTab === "havuz") {
+        const showQualityCols = Boolean(ui.search);
+        host.innerHTML = `
+          <div class="table-card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rumuz</th>
+                    <th>Proje / MVA</th>
+                    <th>Faz</th>
+                    <th>Durum</th>
+                    <th>Başlangıç</th>
+                    <th>Bitiş</th>
+                    <th>Makina</th>
+                    ${showQualityCols ? "<th>Direnç</th><th>Kalite Kontrol</th>" : ""}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map(c => `
+                    <tr>
+                      <td><button type="button" class="rumuz-link" onclick="openRumuzDetail('${esc(c.rumuz)}')">${esc(c.rumuz)}</button></td>
+                      <td class="mono" style="color:var(--text-sec);">${esc(c.tpShort || "-")}${c.mva ? " · " + esc(c.mva) + " MVA" : ""}</td>
+                      <td>${fazBadgeHtml(c.faz)}</td>
+                      <td>${sarimBadgeHtml(c)}</td>
+                      <td class="mono" style="color:var(--text-sec);">${esc(c.startDt || "—")}</td>
+                      <td class="mono" style="font-weight:600;">${esc(c.endDt || "—")}</td>
+                      <td class="mono">${c.makina ? `<span class="tag tag-neu">${esc(c.makina)}</span>` : "—"}</td>
+                      ${showQualityCols ? `<td>${direncCellHtml(c)}</td><td>${kkCellHtml(c)}</td>` : ""}
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        host.innerHTML = `
+          <div class="table-card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rumuz</th>
+                    <th>Proje / MVA</th>
+                    <th>Faz</th>
+                    <th>Sarım Bitiş</th>
+                    <th>Makina</th>
+                    <th>Direnç Ölçümü</th>
+                    <th>Kalite Kontrol</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map(c => `
+                    <tr>
+                      <td><button type="button" class="rumuz-link" onclick="openRumuzDetail('${esc(c.rumuz)}')">${esc(c.rumuz)}</button></td>
+                      <td class="mono" style="color:var(--text-sec);">${esc(c.tpShort || "-")}${c.mva ? " · " + esc(c.mva) + " MVA" : ""}</td>
+                      <td>${fazBadgeHtml(c.faz)}</td>
+                      <td class="mono" style="font-weight:600;">${esc(c.endDt || "—")}</td>
+                      <td class="mono">${c.makina ? `<span class="tag tag-neu">${esc(c.makina)}</span>` : "—"}</td>
+                      <td>${direncCellHtml(c)}</td>
+                      <td>${kkCellHtml(c)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderDetailView() {
+      const r = rumuzMap[ui.detailRumuz];
+      if (!r) return;
+
+      document.getElementById("detRumuzTitle").textContent = "Rumuz " + r.rumuz;
+      document.getElementById("detMvaTag").textContent = r.mva ? (r.mva + " MVA") : "—";
+      document.getElementById("detTpTag").textContent = r.tpNo || "—";
+      document.getElementById("detSeriTag").textContent = r.seriNo ? ("Seri " + r.seriNo) : "—";
+
+      const pills = [];
+      if (r.activeCnt > 0) pills.push(`<span class="tag tag-warn mono">${r.activeCnt} Sarımda</span>`);
+      pills.push(`<span class="tag tag-ok mono">${r.doneCnt} Bitti</span>`);
+      if (r.noteCnt > 0) pills.push(`<span class="tag tag-neu mono">${r.noteCnt} Dış / Birleşik</span>`);
+      pills.push(`<span class="tag tag-info mono">Direnç: ${r.doneDirOk} / ${r.doneCnt}</span>`);
+      pills.push(`<span class="tag tag-purple mono">KK Formu: ${r.doneKkOk} / ${r.doneCnt}</span>`);
+      document.getElementById("detSummaryPills").innerHTML = pills.join("");
+
+      const tbody = document.getElementById("detailTableBody");
+      tbody.innerHTML = r.phases.map(c => `
+        <tr>
+          <td>${fazBadgeHtml(c.faz)}</td>
+          <td>${sarimBadgeHtml(c)}</td>
+          <td class="mono" style="color:var(--text-sec);">${esc(c.startDt || (c.noteTxt ? c.noteTxt : "—"))}</td>
+          <td class="mono" style="font-weight:600;">${esc(c.endDt || "—")}</td>
+          <td class="mono">${c.makina ? `<span class="tag tag-neu">${esc(c.makina)}</span>` : "—"}</td>
+          <td>${direncCellHtml(c)}</td>
+          <td>${kkCellHtml(c)}</td>
+        </tr>
+      `).join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", function() {
+      loadSarimData(false);
+    });
+  </script>
+</body>
+</html>

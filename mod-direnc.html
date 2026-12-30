@@ -25,6 +25,20 @@
       outline-offset: 2px;
       transform: scale(1.02);
     }
+    .tank-grid,
+    .tank-rad-grid {
+      display: grid;
+      grid-template-columns: 50px minmax(0, 1fr) 50px;
+      gap: 6px;
+      align-items: stretch;
+    }
+    @media (min-width: 640px) {
+      .tank-grid,
+      .tank-rad-grid {
+        grid-template-columns: 126px minmax(0, 1fr) 126px;
+        gap: 12px;
+      }
+    }
   </style>
 
 <script>
@@ -505,25 +519,24 @@
             <span class="font-num text-[11px] font-bold text-slate-500">Ayar: Sabit (A→U, B→V, C→W)</span>
           </div>
 
-          <!-- Tepeden Görünüm Trafo Kazanı Şeması (GD Yok — Yalnızca Şalter OLTC & Nötr 2n) -->
-          <div class="rounded-2xl bg-slate-900 text-white p-3 sm:p-4 space-y-2.5 border border-slate-800">
+          <!-- Tepeden Görünüm Trafo Kazanı Şeması (GD Yok — Mobilde de Yatay Tam Tank) -->
+          <div class="rounded-2xl bg-slate-900 text-white p-2 sm:p-4 space-y-2 border border-slate-800">
             <!-- Üst Radyatör Dilimleri -->
-            <div class="grid grid-cols-12">
-              <div class="col-span-2"></div>
-              <div class="col-span-8 flex items-center justify-around px-4">
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
+            <div class="tank-rad-grid">
+              <div></div>
+              <div class="flex items-center justify-around px-2 sm:px-4">
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
               </div>
-              <div class="col-span-2"></div>
+              <div></div>
             </div>
 
-            <div class="grid grid-cols-12 items-stretch gap-2 sm:gap-3">
+            <div class="tank-grid">
               <!-- SOL ŞALTER YUVASI -->
               <div id="tankLeftWing"
                 draggable="true"
@@ -533,40 +546,40 @@
                 ondrop="handleWingDrop(event, 'left')"
                 onclick="handleWingClick('left')"
                 title="Şalteri (OLTC) sol tarafa yerleştirmek veya değiştirmek için sürükleyin ya da tıklayın"
-                class="col-span-12 sm:col-span-2 rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center text-center select-none transition">
+                class="rounded-xl sm:rounded-2xl border-2 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none transition">
               </div>
 
               <!-- ORTA ANA KAZAN (Üst: AG 4 Buşing | Orta: Faz Ekseni | Alt: YG 3 Buşing) -->
-              <div class="col-span-12 sm:col-span-8 rounded-2xl bg-slate-950/90 border-2 border-slate-700 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2.5">
+              <div class="rounded-xl sm:rounded-2xl bg-slate-950/90 border-2 border-slate-700 p-1.5 sm:p-3 flex flex-col justify-between gap-2 min-w-0">
                 <!-- ÜST SIRA: AG (4 Buşing — 2n + 2u/2v/2w) -->
-                <div id="tankAgRowBox" class="rounded-xl p-2 sm:p-2.5 border border-amber-500/40 bg-amber-950/15 transition">
-                  <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
-                    <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold tracking-wide text-amber-300 uppercase">
-                      <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                      AG (ALÇAK GERİLİM — 4 BUŞİNG)
+                <div id="tankAgRowBox" class="rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 border border-amber-500/40 bg-amber-950/15 transition">
+                  <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                    <span class="inline-flex items-center gap-1 text-[9px] sm:text-xs font-extrabold tracking-wide text-amber-300 uppercase">
+                      <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400"></span>
+                      AG (4 Buşing)
                     </span>
-                    <span class="text-[10px] font-semibold text-amber-200/80">Kural: Nötre (2n) yakın faz R max alır</span>
+                    <span class="hidden sm:inline text-[10px] font-semibold text-amber-200/80">Kural: Nötre (2n) yakın faz R max alır</span>
                   </div>
-                  <div id="tankAgBushingsRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                  <div id="tankAgBushingsRow" class="grid grid-cols-4 gap-1 sm:gap-2"></div>
                 </div>
 
                 <!-- ORTA FAZ EKSENİ -->
-                <div class="grid grid-cols-3 text-center text-[10px] font-num font-bold tracking-wider text-slate-400 py-0.5">
-                  <span>SOL (U / A)</span>
-                  <span>ORTA (V / B)</span>
-                  <span>SAĞ (W / C)</span>
+                <div class="grid grid-cols-3 text-center text-[8px] sm:text-[10px] font-num font-bold tracking-wider text-slate-400">
+                  <span>SOL (U/A)</span>
+                  <span>ORTA (V/B)</span>
+                  <span>SAĞ (W/C)</span>
                 </div>
 
                 <!-- ALT SIRA: YG (3 Buşing — 1U/1V/1W) -->
-                <div id="tankYgRowBox" class="rounded-xl p-2 sm:p-2.5 border border-indigo-500/40 bg-indigo-950/15 transition">
-                  <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
-                    <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold tracking-wide text-indigo-300 uppercase">
-                      <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-                      YG (YÜKSEK GERİLİM — 3 BUŞİNG)
+                <div id="tankYgRowBox" class="rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 border border-indigo-500/40 bg-indigo-950/15 transition">
+                  <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                    <span class="inline-flex items-center gap-1 text-[9px] sm:text-xs font-extrabold tracking-wide text-indigo-300 uppercase">
+                      <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-indigo-400"></span>
+                      YG (3 Buşing)
                     </span>
-                    <span class="text-[10px] font-semibold text-indigo-200/80">Kural: Şaltere (OLTC) yakın faz R max alır</span>
+                    <span class="hidden sm:inline text-[10px] font-semibold text-indigo-200/80">Kural: Şaltere (OLTC) yakın faz R max alır</span>
                   </div>
-                  <div id="tankYgBushingsRow" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+                  <div id="tankYgBushingsRow" class="grid grid-cols-3 gap-1 sm:gap-2"></div>
                 </div>
               </div>
 
@@ -579,24 +592,23 @@
                 ondrop="handleWingDrop(event, 'right')"
                 onclick="handleWingClick('right')"
                 title="Şalteri (OLTC) sağ tarafa yerleştirmek veya değiştirmek için sürükleyin ya da tıklayın"
-                class="col-span-12 sm:col-span-2 rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center text-center select-none transition">
+                class="rounded-xl sm:rounded-2xl border-2 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none transition">
               </div>
             </div>
 
             <!-- Alt Radyatör Dilimleri -->
-            <div class="grid grid-cols-12">
-              <div class="col-span-2"></div>
-              <div class="col-span-8 flex items-center justify-around px-4">
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
-                <span class="w-4 sm:w-5 h-1.5 rounded-full bg-slate-700/90"></span>
+            <div class="tank-rad-grid">
+              <div></div>
+              <div class="flex items-center justify-around px-2 sm:px-4">
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+                <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
               </div>
-              <div class="col-span-2"></div>
+              <div></div>
             </div>
           </div>
 
@@ -736,15 +748,20 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: MANUEL TRAFO GRUBU OLUŞTUR (MVA + PROJE + BOBİN SEÇİCİ)      -->
+  <!-- MODAL 1: MANUEL TRAFO GRUBU OLUŞTUR (1. TANK YÖNÜ -> 2. BOBİN SEÇİMİ) -->
   <!-- ===================================================================== -->
   <div id="manualGroupBuilderModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeManualGroupBuilderModal()">
-    <div class="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden">
-      <!-- Başlık -->
-      <div class="px-4 sm:px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+    <div class="bg-white w-full sm:max-w-4xl rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-h-[94vh] flex flex-col overflow-hidden">
+      <!-- Başlık (Sekmesiz — Doğrusal Adım Göstergesi) -->
+      <div class="px-4 sm:px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
-          <h3 class="text-sm sm:text-base font-extrabold truncate">Manuel Trafo Grubu Oluştur</h3>
-          <p class="text-[11px] text-slate-300 truncate">Önce Güç (MVA) seçin, ardından AG / YG / Ayar bobinlerinizi tek tek işaretleyin.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-sm sm:text-base font-extrabold truncate">Manuel Trafo Grubu Oluştur</h3>
+            <span id="builderStepBadge" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-num font-extrabold shrink-0">
+              Adım 1 / 2
+            </span>
+          </div>
+          <p id="builderHeaderSubtitle" class="text-[11px] text-slate-300 truncate mt-0.5">Önce bu trafonun Şalter (OLTC) ve 2n Nötr konumunu belirleyin.</p>
         </div>
         <button type="button" onclick="closeManualGroupBuilderModal()"
           class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0 transition">
@@ -752,65 +769,206 @@
         </button>
       </div>
 
-      <!-- Adım 1: Güç (MVA), Proje & Grup Adı -->
-      <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 space-y-3 shrink-0">
-        <div>
-          <div class="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wide mb-1.5">Kaç MVA trafo oluşturulacak? Seçin: *</div>
-          <div id="builderMvaButtons" class="flex flex-wrap gap-2"></div>
+      <!-- ==================== ADIM 1: TANK YÖNÜ (ŞALTER & 2n NÖTR) ==================== -->
+      <div id="builderStepTank" class="p-3 sm:p-5 overflow-y-auto flex-1 space-y-3 bg-slate-50">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Tepeden Görünüm Trafo Kazanı</div>
+            <p class="text-[11px] text-slate-600 font-medium">Şalter (OLTC) ve 2n Nötr parçalarını tıklayarak veya sürükleyerek konumlandırın.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" id="btnBuilderOltcToggle" onclick="toggleBuilderOltcSide()"
+              class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] sm:text-xs font-extrabold transition">
+              Şalter (OLTC): Sağ
+            </button>
+            <button type="button" id="btnBuilderNeutralToggle" onclick="toggleBuilderNeutralSide()"
+              class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-extrabold transition">
+              2n Nötr: Sol
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label for="builderProjectSelect" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Proje No Filtresi</label>
-            <select id="builderProjectSelect" onchange="handleBuilderProjectChange()"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-num font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        <!-- Canlı Kural Özet Şeridi -->
+        <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs shadow-2xs">
+          <div id="builderTankRuleLeft" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold text-slate-700"></div>
+          <span class="font-num text-[10px] sm:text-[11px] font-bold text-slate-500">Ayar: Sabit (A→U, B→V, C→W)</span>
+        </div>
+
+        <!-- Tepeden Görünüm Kazan Şeması (GD Yok — Mobilde de Yatay Tam Tank) -->
+        <div class="rounded-2xl bg-slate-900 text-white p-2 sm:p-4 space-y-2 border border-slate-800">
+          <!-- Üst Radyatör Dilimleri -->
+          <div class="tank-rad-grid">
+            <div></div>
+            <div class="flex items-center justify-around px-2 sm:px-4">
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+            </div>
+            <div></div>
           </div>
-          <div>
-            <label for="builderGroupName" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Grup Adı</label>
-            <input type="text" id="builderGroupName" oninput="builderState.nameEdited = true" placeholder="Örn: 100 MVA - Grup 1"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+          <div class="tank-grid">
+            <!-- SOL ŞALTER YUVASI -->
+            <div id="builderTankLeftWing"
+              draggable="true"
+              ondragstart="handleBuilderWingDragStart(event, 'left')"
+              ondragover="handleWingDragOver(event)"
+              ondragleave="handleWingDragLeave(event)"
+              ondrop="handleBuilderWingDrop(event, 'left')"
+              onclick="handleBuilderWingClick('left')"
+              title="Şalteri (OLTC) sol tarafa koymak veya değiştirmek için sürükleyin ya da tıklayın"
+              class="rounded-xl sm:rounded-2xl border-2 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none transition">
+            </div>
+
+            <!-- ORTA ANA KAZAN -->
+            <div class="rounded-xl sm:rounded-2xl bg-slate-950/90 border-2 border-slate-700 p-1.5 sm:p-3 flex flex-col justify-between gap-2 min-w-0">
+              <!-- ÜST SIRA: AG (4 Buşing) -->
+              <div class="rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 border border-amber-500/40 bg-amber-950/15">
+                <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                  <span class="inline-flex items-center gap-1 text-[9px] sm:text-xs font-extrabold tracking-wide text-amber-300 uppercase">
+                    <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400"></span>
+                    AG (4 Buşing)
+                  </span>
+                  <span class="hidden sm:inline text-[10px] font-semibold text-amber-200/80">Kural: Nötre (2n) yakın faz R max alır</span>
+                </div>
+                <div id="builderTankAgRow" class="grid grid-cols-4 gap-1 sm:gap-2"></div>
+              </div>
+
+              <!-- ORTA FAZ EKSENİ -->
+              <div class="grid grid-cols-3 text-center text-[8px] sm:text-[10px] font-num font-bold tracking-wider text-slate-400">
+                <span>SOL (U/A)</span>
+                <span>ORTA (V/B)</span>
+                <span>SAĞ (W/C)</span>
+              </div>
+
+              <!-- ALT SIRA: YG (3 Buşing) -->
+              <div class="rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 border border-indigo-500/40 bg-indigo-950/15">
+                <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                  <span class="inline-flex items-center gap-1 text-[9px] sm:text-xs font-extrabold tracking-wide text-indigo-300 uppercase">
+                    <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-indigo-400"></span>
+                    YG (3 Buşing)
+                  </span>
+                  <span class="hidden sm:inline text-[10px] font-semibold text-indigo-200/80">Kural: Şaltere (OLTC) yakın faz R max alır</span>
+                </div>
+                <div id="builderTankYgRow" class="grid grid-cols-3 gap-1 sm:gap-2"></div>
+              </div>
+            </div>
+
+            <!-- SAĞ ŞALTER YUVASI -->
+            <div id="builderTankRightWing"
+              draggable="true"
+              ondragstart="handleBuilderWingDragStart(event, 'right')"
+              ondragover="handleWingDragOver(event)"
+              ondragleave="handleWingDragLeave(event)"
+              ondrop="handleBuilderWingDrop(event, 'right')"
+              onclick="handleBuilderWingClick('right')"
+              title="Şalteri (OLTC) sağ tarafa koymak veya değiştirmek için sürükleyin ya da tıklayın"
+              class="rounded-xl sm:rounded-2xl border-2 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none transition">
+            </div>
+          </div>
+
+          <!-- Alt Radyatör Dilimleri -->
+          <div class="tank-rad-grid">
+            <div></div>
+            <div class="flex items-center justify-around px-2 sm:px-4">
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+              <span class="w-3 sm:w-5 h-1 sm:h-1.5 rounded-full bg-slate-700/90"></span>
+            </div>
+            <div></div>
           </div>
         </div>
       </div>
 
-      <!-- Adım 2: AG / YG / Ayar Alt Sekmeleri + Arama + Tel Filtresi -->
-      <div class="px-4 sm:px-5 pt-3 pb-2 bg-white border-b border-slate-200 space-y-2.5 shrink-0">
-        <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
-          <button type="button" onclick="switchBuilderTab('AG')" id="builder-tab-AG"
-            class="py-2 rounded-lg text-xs sm:text-sm font-extrabold transition">AG (0/3)</button>
-          <button type="button" onclick="switchBuilderTab('YG')" id="builder-tab-YG"
-            class="py-2 rounded-lg text-xs sm:text-sm font-extrabold transition">YG (0/3)</button>
-          <button type="button" onclick="switchBuilderTab('Ayar')" id="builder-tab-Ayar"
-            class="py-2 rounded-lg text-xs sm:text-sm font-extrabold transition">Ayar (0/3)</button>
+      <!-- ==================== ADIM 2: BOBİN SEÇİMİ ==================== -->
+      <div id="builderStepCoils" class="hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Seçili Tank Yönü Özet Şeridi -->
+        <div class="px-4 sm:px-5 py-2 bg-indigo-950 text-white flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+          <div id="builderSelectedTankSummary" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold"></div>
+          <button type="button" onclick="setBuilderStep(1)"
+            class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-extrabold text-white transition">
+            ← Tankı Değiştir
+          </button>
         </div>
 
-        <!-- Canlı Seçim & Sapma Durum Şeridi -->
-        <div id="builderLiveStatusBanner" class="rounded-xl px-3 py-2 text-xs font-bold bg-indigo-50 border border-indigo-200 text-slate-700"></div>
+        <!-- Güç (MVA), Proje & Grup Adı -->
+        <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 space-y-2.5 shrink-0">
+          <div>
+            <div class="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wide mb-1.5">Kaç MVA trafo oluşturulacak? Seçin: *</div>
+            <div id="builderMvaButtons" class="flex flex-wrap gap-2"></div>
+          </div>
 
-        <!-- Arama ve Tel Markası Filtre Hapları -->
-        <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-          <input type="text" id="builderSearchInput" oninput="renderBuilderCoilList()" placeholder="Rumuz, tel markası veya proje ara..."
-            class="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <div id="builderBrandPills" class="flex flex-wrap items-center gap-1"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="builderProjectSelect" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Proje No Filtresi</label>
+              <select id="builderProjectSelect" onchange="handleBuilderProjectChange()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-num font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+            <div>
+              <label for="builderGroupName" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Grup Adı</label>
+              <input type="text" id="builderGroupName" oninput="builderState.nameEdited = true" placeholder="Örn: 100 MVA - Grup 1"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
         </div>
+
+        <!-- AG / YG / Ayar Alt Sekmeleri + Arama + Tel Filtresi -->
+        <div class="px-4 sm:px-5 pt-3 pb-2 bg-white border-b border-slate-200 space-y-2.5 shrink-0">
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button type="button" onclick="switchBuilderTab('AG')" id="builder-tab-AG"
+              class="py-2 rounded-lg text-xs sm:text-sm font-extrabold transition">AG (0/3)</button>
+            <button type="button" onclick="switchBuilderTab('YG')" id="builder-tab-YG"
+              class="py-2 rounded-lg text-xs sm:text-sm font-extrabold transition">YG (0/3)</button>
+            <button type="button" onclick="switchBuilderTab('Ayar')" id="builder-tab-Ayar"
+              class="py-2 rounded-lg text-xs sm:text-sm font-extrabold transition">Ayar (0/3)</button>
+          </div>
+
+          <!-- Canlı Seçim, Sapma & Faz Atama Önizleme Şeridi -->
+          <div id="builderLiveStatusBanner" class="rounded-xl px-3 py-2 text-xs font-bold bg-indigo-50 border border-indigo-200 text-slate-700"></div>
+
+          <!-- Arama ve Tel Markası Filtre Hapları -->
+          <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+            <input type="text" id="builderSearchInput" oninput="renderBuilderCoilList()" placeholder="Rumuz, tel markası veya proje ara..."
+              class="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div id="builderBrandPills" class="flex flex-wrap items-center gap-1"></div>
+          </div>
+        </div>
+
+        <!-- Aday Bobin Listesi -->
+        <div id="builderCoilList" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-2"></div>
       </div>
 
-      <!-- Aday Bobin Listesi -->
-      <div id="builderCoilList" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-2"></div>
-
-      <!-- Alt Eylem Çubuğu -->
+      <!-- Alt Eylem Çubuğu (Adıma göre otomatik değişir) -->
       <div class="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <button type="button" onclick="closeManualGroupBuilderModal()"
-          class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold transition">
-          İptal
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnBuilderBackToTank" onclick="setBuilderStep(1)"
+            class="hidden px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold transition">
+            ← Geri
+          </button>
+          <button type="button" onclick="closeManualGroupBuilderModal()"
+            class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold transition">
+            İptal
+          </button>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="saveBuilderGroup(false)"
-            class="px-4 py-2 rounded-xl bg-white hover:bg-indigo-50 border-2 border-indigo-300 text-indigo-700 text-xs font-extrabold transition">
+          <button type="button" id="btnBuilderNextToCoils" onclick="setBuilderStep(2)"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">
+            Devam Et →
+          </button>
+          <button type="button" id="btnBuilderSaveDraft" onclick="saveBuilderGroup(false)"
+            class="hidden px-4 py-2 rounded-xl bg-white hover:bg-indigo-50 border-2 border-indigo-300 text-indigo-700 text-xs font-extrabold transition">
             Taslak Olarak Ekle
           </button>
-          <button type="button" onclick="saveBuilderGroup(true)"
-            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+          <button type="button" id="btnBuilderSaveLock" onclick="saveBuilderGroup(true)"
+            class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
             Oluştur ve Kilitle
           </button>
         </div>
@@ -1037,6 +1195,9 @@
 
     // Manuel Grup Kurucu Modal Durumu
     let builderState = {
+      step: 1,
+      oltcSide: 'right',
+      neutralSide: 'left',
       mva: null,
       project: 'ALL',
       activeTab: 'AG',
@@ -1046,6 +1207,8 @@
       YG: [],
       Ayar: { A: null, B: null, C: null }
     };
+    let builderDraggedWingSide = null;
+    let builderDraggedNeutral = false;
 
     // Kazan (Tank) Yerleşim Durumu: Sol -> Sağ U - V - W her zaman sabit
     let tankLayout = {
@@ -2270,6 +2433,9 @@
       }
 
       builderState = {
+        step: 1,
+        oltcSide: tankLayout.oltcSide,
+        neutralSide: tankLayout.neutralSide,
         mva: initialMva,
         project: mainProj !== 'ALL' ? mainProj : 'ALL',
         activeTab: 'AG',
@@ -2282,7 +2448,248 @@
 
       document.getElementById('builderSearchInput').value = '';
       renderBuilderModal();
+      applyBuilderStepVisibility();
       document.getElementById('manualGroupBuilderModal').classList.remove('hidden');
+    }
+
+    function setBuilderStep(stepNum) {
+      builderState.step = stepNum === 2 ? 2 : 1;
+      applyBuilderStepVisibility();
+      if (builderState.step === 1) {
+        renderBuilderTankStep();
+      } else {
+        renderBuilderSelectedTankSummary();
+        renderBuilderTabsAndList();
+      }
+    }
+
+    function applyBuilderStepVisibility() {
+      const isStep1 = builderState.step === 1;
+      const s1 = document.getElementById('builderStepTank');
+      const s2 = document.getElementById('builderStepCoils');
+      if (s1) s1.classList.toggle('hidden', !isStep1);
+      if (s2) s2.classList.toggle('hidden', isStep1);
+
+      const badge = document.getElementById('builderStepBadge');
+      if (badge) badge.textContent = isStep1 ? 'Adım 1 / 2' : 'Adım 2 / 2';
+
+      const sub = document.getElementById('builderHeaderSubtitle');
+      if (sub) {
+        sub.textContent = isStep1
+          ? 'Önce bu trafonun Şalter (OLTC) ve 2n Nötr konumunu belirleyin.'
+          : 'Güç (MVA) seçip AG / YG / Ayar bobinlerinizi işaretleyin; atamalar seçili tank yönüne göre yapılır.';
+      }
+
+      const btnBack = document.getElementById('btnBuilderBackToTank');
+      const btnNext = document.getElementById('btnBuilderNextToCoils');
+      const btnDraft = document.getElementById('btnBuilderSaveDraft');
+      const btnLock = document.getElementById('btnBuilderSaveLock');
+      if (btnBack) btnBack.classList.toggle('hidden', isStep1);
+      if (btnNext) btnNext.classList.toggle('hidden', !isStep1);
+      if (btnDraft) btnDraft.classList.toggle('hidden', isStep1);
+      if (btnLock) btnLock.classList.toggle('hidden', isStep1);
+
+      renderBuilderTankStep();
+      renderBuilderSelectedTankSummary();
+    }
+
+    function setBuilderOltcSide(side) {
+      builderState.oltcSide = (side === 'left' || side === 'right')
+        ? side
+        : (builderState.oltcSide === 'left' ? 'right' : 'left');
+      renderBuilderTankStep();
+      renderBuilderSelectedTankSummary();
+      if (builderState.step === 2) renderBuilderCoilList();
+    }
+
+    function toggleBuilderOltcSide() { setBuilderOltcSide(null); }
+
+    function handleBuilderWingClick(side) {
+      setBuilderOltcSide(side === builderState.oltcSide ? (builderState.oltcSide === 'left' ? 'right' : 'left') : side);
+    }
+
+    function handleBuilderWingDragStart(e, side) {
+      if (builderState.oltcSide !== side) { e.preventDefault(); return; }
+      builderDraggedWingSide = side;
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleBuilderWingDrop(e, targetSide) {
+      e.preventDefault();
+      if (e.currentTarget) e.currentTarget.classList.remove('wing-drop-over');
+      if (builderDraggedWingSide && builderDraggedWingSide !== targetSide) {
+        setBuilderOltcSide(targetSide);
+      }
+      builderDraggedWingSide = null;
+    }
+
+    function setBuilderNeutralSide(side) {
+      builderState.neutralSide = (side === 'left' || side === 'right')
+        ? side
+        : (builderState.neutralSide === 'left' ? 'right' : 'left');
+      renderBuilderTankStep();
+      renderBuilderSelectedTankSummary();
+      if (builderState.step === 2) renderBuilderCoilList();
+    }
+
+    function toggleBuilderNeutralSide() { setBuilderNeutralSide(null); }
+
+    function handleBuilderNeutralDragStart(e) {
+      builderDraggedNeutral = true;
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleBuilderNeutralDrop(e, targetSide) {
+      e.preventDefault();
+      if (e.currentTarget) e.currentTarget.classList.remove('wing-drop-over');
+      if (builderDraggedNeutral) {
+        builderDraggedNeutral = false;
+        setBuilderNeutralSide(targetSide);
+      }
+    }
+
+    function renderBuilderSelectedTankSummary() {
+      const el = document.getElementById('builderSelectedTankSummary');
+      if (!el) return;
+      const oSide = builderState.oltcSide;
+      const nSide = builderState.neutralSide;
+      el.innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-indigo-500/30 border border-indigo-400/50 text-indigo-100 text-[11px] font-extrabold">
+          Şalter (OLTC): ${oSide === 'left' ? 'Sol' : 'Sağ'} → YG R max: ${oSide === 'left' ? '1U' : '1W'}
+        </span>
+        <span class="px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-100 text-[11px] font-extrabold">
+          2n Nötr: ${nSide === 'left' ? 'Sol' : 'Sağ'} → AG R max: ${nSide === 'left' ? '2u' : '2w'}
+        </span>
+      `;
+    }
+
+    function renderBuilderTankStep() {
+      const oSide = builderState.oltcSide;
+      const nSide = builderState.neutralSide;
+      const curLayout = { oltcSide: oSide, neutralSide: nSide };
+
+      const btnO = document.getElementById('btnBuilderOltcToggle');
+      const btnN = document.getElementById('btnBuilderNeutralToggle');
+      if (btnO) btnO.textContent = `Şalter (OLTC): ${oSide === 'left' ? 'Sol' : 'Sağ'}`;
+      if (btnN) btnN.textContent = `2n Nötr: ${nSide === 'left' ? 'Sol' : 'Sağ'}`;
+
+      const ruleEl = document.getElementById('builderTankRuleLeft');
+      if (ruleEl) {
+        ruleEl.innerHTML = `
+          <span><b class="text-indigo-700">Şalter:</b> ${oSide === 'left' ? 'Sol (U)' : 'Sağ (W)'} → YG <b class="font-num text-indigo-700">R max: ${oSide === 'left' ? '1U' : '1W'}</b></span>
+          <span class="text-slate-300">|</span>
+          <span><b class="text-emerald-700">Nötr 2n:</b> ${nSide === 'left' ? 'Sol (2u)' : 'Sağ (2w)'} → AG <b class="font-num text-amber-700">R max: ${nSide === 'left' ? '2u' : '2w'}</b></span>
+        `;
+      }
+
+      const leftWing = document.getElementById('builderTankLeftWing');
+      const rightWing = document.getElementById('builderTankRightWing');
+      if (!leftWing || !rightWing) return;
+
+      const buildOltcHtml = (side) => `
+        <span class="px-1.5 sm:px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 text-[8px] sm:text-[10px] font-num font-extrabold uppercase tracking-wider">OLTC</span>
+        <span class="text-[10px] sm:text-sm font-extrabold text-white mt-1.5 sm:mt-2 leading-tight">Şalter</span>
+        <span class="hidden sm:inline text-[11px] font-medium text-indigo-200/80 mt-0.5">${side === 'left' ? 'Sol Taraf (U)' : 'Sağ Taraf (W)'}</span>
+        <span class="mt-1.5 sm:mt-2.5 px-1 sm:px-2 py-0.5 sm:py-1 rounded-lg sm:rounded-xl bg-slate-900/70 border border-indigo-400/30 text-[8px] sm:text-[10px] font-semibold text-indigo-100 leading-tight">
+          <span class="sm:hidden">⇄ Taşı</span>
+          <span class="hidden sm:inline">Diğer tarafa sürükle veya tıkla</span>
+        </span>
+      `;
+      const buildEmptyHtml = (side) => `
+        <span class="text-slate-400 text-xs sm:text-base font-bold">⇄</span>
+        <span class="text-[9px] sm:text-xs font-extrabold text-slate-300 mt-1 leading-tight">
+          <span class="sm:hidden">Şalteri<br/>Koy</span>
+          <span class="hidden sm:inline">Şalteri Buraya Koy</span>
+        </span>
+        <span class="hidden sm:inline text-[10px] text-slate-500 mt-0.5">${side === 'left' ? 'Sol (U tarafı)' : 'Sağ (W tarafı)'}</span>
+      `;
+
+      const activeCls = 'rounded-xl sm:rounded-2xl border-2 border-indigo-400/80 bg-indigo-950/75 hover:bg-indigo-900/70 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none cursor-grab active:cursor-grabbing transition';
+      const emptyCls = 'rounded-xl sm:rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900/40 hover:border-indigo-400/60 hover:bg-slate-800/50 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none cursor-pointer transition';
+
+      if (oSide === 'left') {
+        leftWing.draggable = true;
+        rightWing.draggable = false;
+        leftWing.className = activeCls;
+        leftWing.innerHTML = buildOltcHtml('left');
+        rightWing.className = emptyCls;
+        rightWing.innerHTML = buildEmptyHtml('right');
+      } else {
+        leftWing.draggable = false;
+        rightWing.draggable = true;
+        leftWing.className = emptyCls;
+        leftWing.innerHTML = buildEmptyHtml('left');
+        rightWing.className = activeCls;
+        rightWing.innerHTML = buildOltcHtml('right');
+      }
+
+      const agPreview = builderState.AG.length === 3 ? buildWindingBundle(builderState.AG, 'AG', builderState.project, curLayout) : null;
+      const ygPreview = builderState.YG.length === 3 ? buildWindingBundle(builderState.YG, 'YG', builderState.project, curLayout) : null;
+      const sideWord = ['Sol', 'Orta', 'Sağ'];
+
+      const agCards = ['U', 'V', 'W'].map((ph, idx) => {
+        const isMax = (nSide === 'left' && ph === 'U') || (nSide === 'right' && ph === 'W');
+        const isMin = (nSide === 'left' && ph === 'W') || (nSide === 'right' && ph === 'U');
+        const roleTxt = isMax ? 'R max' : (isMin ? 'R min' : 'R orta');
+        const roleFull = isMax ? 'R max — Nötre Yakın' : (isMin ? 'R min — Nötre Uzak' : 'R orta');
+        const c = agPreview && agPreview.assignment[ph] ? agPreview.assignment[ph].coil : null;
+        const dropEdge = idx === 0 ? 'left' : (idx === 2 ? 'right' : '');
+        const dropAttr = dropEdge ? `ondragover="handleWingDragOver(event)" ondragleave="handleWingDragLeave(event)" ondrop="handleBuilderNeutralDrop(event, '${dropEdge}')"` : '';
+        return `
+          <div ${dropAttr} class="rounded-lg sm:rounded-xl p-1 sm:p-2.5 border ${isMax ? 'border-amber-400/80 bg-slate-900/95' : 'border-slate-700/90 bg-slate-900/80'} flex flex-col justify-between gap-1 sm:gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-0.5">
+              <span class="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[9px] sm:text-[11px] font-num font-extrabold shrink-0">2${ph.toLowerCase()}</span>
+              <span class="hidden sm:inline text-[10px] font-semibold text-slate-400">${sideWord[idx]}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[9px] sm:text-xs font-num font-extrabold text-white truncate">${c ? c.coilCode : (isMax ? 'Max R' : isMin ? 'Min R' : 'Orta R')}</div>
+              <div class="text-[8px] sm:text-[10px] font-num font-bold text-amber-300 truncate">${c ? c.resistance + ' ' + c.unit : '2. adım'}</div>
+            </div>
+            <div class="px-1 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-bold truncate border text-center sm:text-left ${isMax ? 'bg-amber-500/20 border-amber-400/50 text-amber-200' : 'bg-slate-800/90 border-slate-700 text-slate-300'}">
+              <span class="sm:hidden">${roleTxt}</span>
+              <span class="hidden sm:inline">${roleFull}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      const neutralCard = `
+        <div draggable="true" ondragstart="handleBuilderNeutralDragStart(event)" ondragover="handleWingDragOver(event)" ondragleave="handleWingDragLeave(event)" ondrop="handleBuilderNeutralDrop(event, '${nSide === 'left' ? 'right' : 'left'}')" onclick="toggleBuilderNeutralSide()"
+          title="2n Nötr buşingini diğer uca taşımak için sürükleyin veya tıklayın"
+          class="rounded-lg sm:rounded-xl p-1 sm:p-2.5 border-2 border-dashed border-emerald-400/70 bg-emerald-950/30 hover:bg-emerald-900/35 flex flex-col items-center justify-center text-center gap-0.5 sm:gap-1 select-none cursor-grab active:cursor-grabbing transition min-w-0">
+          <div class="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[9px] sm:text-xs font-num font-extrabold">2n</div>
+          <div class="text-[9px] sm:text-xs font-extrabold text-emerald-200 truncate">Nötr</div>
+          <div class="text-[8px] sm:text-[10px] font-medium text-emerald-300/80 truncate">⇄ Taşı</div>
+        </div>
+      `;
+
+      document.getElementById('builderTankAgRow').innerHTML = nSide === 'left'
+        ? [neutralCard, ...agCards].join('')
+        : [...agCards, neutralCard].join('');
+
+      document.getElementById('builderTankYgRow').innerHTML = ['U', 'V', 'W'].map((ph, idx) => {
+        const isMax = (oSide === 'left' && ph === 'U') || (oSide === 'right' && ph === 'W');
+        const isMin = (oSide === 'left' && ph === 'W') || (oSide === 'right' && ph === 'U');
+        const roleTxt = isMax ? 'R max' : (isMin ? 'R min' : 'R orta');
+        const roleFull = isMax ? 'R max — Şaltere Yakın' : (isMin ? 'R min — Şaltere Uzak' : 'R orta');
+        const c = ygPreview && ygPreview.assignment[ph] ? ygPreview.assignment[ph].coil : null;
+        return `
+          <div class="rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 border ${isMax ? 'border-indigo-400/80 bg-slate-900/95' : 'border-slate-700/90 bg-slate-900/80'} flex flex-col justify-between gap-1 sm:gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-0.5">
+              <span class="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[9px] sm:text-[11px] font-num font-extrabold shrink-0">1${ph}</span>
+              <span class="hidden sm:inline text-[10px] font-semibold text-slate-400">${sideWord[idx]}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[9px] sm:text-xs font-num font-extrabold text-white truncate">${c ? c.coilCode : (isMax ? 'Max R' : isMin ? 'Min R' : 'Orta R')}</div>
+              <div class="text-[8px] sm:text-[10px] font-num font-bold text-indigo-300 truncate">${c ? c.resistance + ' ' + c.unit : '2. adım'}</div>
+            </div>
+            <div class="px-1 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-bold truncate border text-center sm:text-left ${isMax ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200' : 'bg-slate-800/90 border-slate-700 text-slate-300'}">
+              <span class="sm:hidden">${roleTxt}</span>
+              <span class="hidden sm:inline">${roleFull}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function closeManualGroupBuilderModal() {
@@ -2453,17 +2860,30 @@
         const selBrands = Array.from(new Set(selectedCoils.map(c => normalizeTr(c.wireBrand)).filter(Boolean)));
         const mixedBrand = selBrands.length > 1;
 
-        bannerEl.className = `rounded-xl px-3 py-2 text-xs font-bold border flex flex-wrap items-center justify-between gap-2 ${
+        const liveLayout = { oltcSide: builderState.oltcSide, neutralSide: builderState.neutralSide };
+        const liveAssign = assignPhasesToTriplet(selectedCoils, tab, liveLayout);
+        const phasePreviewText = ['U', 'V', 'W'].map(ph => {
+          const slot = liveAssign[ph];
+          const lbl = tab === 'AG' ? `2${ph.toLowerCase()}` : (tab === 'YG' ? `1${ph}` : `${ph}(${ph==='U'?'A':ph==='V'?'B':'C'})`);
+          return `${lbl}: ${slot && slot.coil ? slot.coil.coilCode : '-'}${slot && slot.isMax ? ' (R max)' : ''}`;
+        }).join('  |  ');
+
+        bannerEl.className = `rounded-xl px-3 py-2 text-xs font-bold border space-y-1 ${
           isPass ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-rose-50 border-rose-300 text-rose-950'
         }`;
         bannerEl.innerHTML = `
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span>Seçilen ${tab}: <b class="font-num">${selectedCoils.map(c => c.coilCode).join(' / ')}</b></span>
-            ${mixedBrand ? `<span class="px-2 py-0.5 rounded bg-amber-100 border border-amber-400 text-amber-950 text-[10px] font-extrabold">TEL FARKLI (${selBrands.join(' / ')})</span>` : ''}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span>Seçilen ${tab}: <b class="font-num">${selectedCoils.map(c => c.coilCode).join(' / ')}</b></span>
+              ${mixedBrand ? `<span class="px-2 py-0.5 rounded bg-amber-100 border border-amber-400 text-amber-950 text-[10px] font-extrabold">TEL FARKLI (${selBrands.join(' / ')})</span>` : ''}
+            </div>
+            <span class="px-2.5 py-0.5 rounded-lg font-num font-extrabold text-xs ${isPass ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+              %${dev.toFixed(3)} • ${isPass ? `GEÇTİ (≤ %${formatTrDecimal(limit, 2)})` : `RED (> %${formatTrDecimal(limit, 2)})`}
+            </span>
           </div>
-          <span class="px-2.5 py-0.5 rounded-lg font-num font-extrabold text-xs ${isPass ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
-            %${dev.toFixed(3)} • ${isPass ? `GEÇTİ (≤ %${formatTrDecimal(limit, 2)})` : `RED (> %${formatTrDecimal(limit, 2)})`}
-          </span>
+          <div class="text-[11px] font-num font-bold opacity-85 pt-1 border-t border-black/10">
+            Faz Atama → ${phasePreviewText}
+          </div>
         `;
       } else {
         bannerEl.className = 'rounded-xl px-3 py-2 text-xs font-bold bg-indigo-50 border border-indigo-200 text-slate-700';
@@ -2548,8 +2968,8 @@
         project: groupProj,
         mva: builderState.mva,
         category: 'custom',
-        oltcSide: tankLayout.oltcSide,
-        neutralSide: tankLayout.neutralSide,
+        oltcSide: builderState.oltcSide,
+        neutralSide: builderState.neutralSide,
         AG: agIds,
         YG: ygIds,
         Ayar: ayarIds
@@ -3461,21 +3881,25 @@
       const rightWing = document.getElementById('tankRightWing');
 
       const buildOltcWingHtml = (side) => `
-        <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 text-[10px] font-num font-extrabold uppercase tracking-wider">OLTC</span>
-        <span class="text-xs sm:text-sm font-extrabold text-white mt-2 tracking-wide">ŞALTER (OLTC)</span>
-        <span class="text-[11px] font-medium text-indigo-200/80 mt-0.5">${side === 'left' ? 'Sol Taraf (U)' : 'Sağ Taraf (W)'}</span>
-        <span class="mt-3 px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-indigo-400/30 text-[10px] font-semibold text-indigo-100 leading-snug">
-          ${isLocked ? 'Konum kilitli' : 'Diğer tarafa sürükle veya tıkla'}
+        <span class="px-1.5 sm:px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 text-[8px] sm:text-[10px] font-num font-extrabold uppercase tracking-wider">OLTC</span>
+        <span class="text-[10px] sm:text-sm font-extrabold text-white mt-1.5 sm:mt-2 leading-tight">Şalter</span>
+        <span class="hidden sm:inline text-[11px] font-medium text-indigo-200/80 mt-0.5">${side === 'left' ? 'Sol Taraf (U)' : 'Sağ Taraf (W)'}</span>
+        <span class="mt-1.5 sm:mt-3 px-1 sm:px-2.5 py-0.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-900/70 border border-indigo-400/30 text-[8px] sm:text-[10px] font-semibold text-indigo-100 leading-tight">
+          <span class="sm:hidden">${isLocked ? 'Kilitli' : '⇄ Taşı'}</span>
+          <span class="hidden sm:inline">${isLocked ? 'Konum kilitli' : 'Diğer tarafa sürükle veya tıkla'}</span>
         </span>
       `;
       const buildEmptyWingHtml = (side) => `
-        <span class="text-slate-400 text-base font-bold">⇄</span>
-        <span class="text-xs font-extrabold text-slate-300 mt-1.5">Şalteri Buraya Koy</span>
-        <span class="text-[10px] text-slate-500 mt-0.5">${side === 'left' ? 'Sol (U tarafı)' : 'Sağ (W tarafı)'}</span>
+        <span class="text-slate-400 text-xs sm:text-base font-bold">⇄</span>
+        <span class="text-[9px] sm:text-xs font-extrabold text-slate-300 mt-1 sm:mt-1.5 leading-tight">
+          <span class="sm:hidden">Şalteri<br/>Koy</span>
+          <span class="hidden sm:inline">Şalteri Buraya Koy</span>
+        </span>
+        <span class="hidden sm:inline text-[10px] text-slate-500 mt-0.5">${side === 'left' ? 'Sol (U tarafı)' : 'Sağ (W tarafı)'}</span>
       `;
 
-      const activeWingCls = `col-span-12 sm:col-span-2 rounded-2xl border-2 border-indigo-400/80 bg-indigo-950/75 p-2.5 flex flex-col items-center justify-center text-center select-none transition ${isLocked ? 'cursor-default opacity-90' : 'hover:bg-indigo-900/70 cursor-grab active:cursor-grabbing'}`;
-      const emptyWingCls = `col-span-12 sm:col-span-2 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900/40 p-2.5 flex flex-col items-center justify-center text-center select-none transition ${isLocked ? 'cursor-default opacity-50' : 'hover:border-indigo-400/60 hover:bg-slate-800/50 cursor-pointer'}`;
+      const activeWingCls = `rounded-xl sm:rounded-2xl border-2 border-indigo-400/80 bg-indigo-950/75 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none transition ${isLocked ? 'cursor-default opacity-90' : 'hover:bg-indigo-900/70 cursor-grab active:cursor-grabbing'}`;
+      const emptyWingCls = `rounded-xl sm:rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900/40 p-1 sm:p-2.5 flex flex-col items-center justify-center text-center select-none transition ${isLocked ? 'cursor-default opacity-50' : 'hover:border-indigo-400/60 hover:bg-slate-800/50 cursor-pointer'}`;
 
       if (oltcSide === 'left') {
         leftWing.draggable = !isLocked;
@@ -3501,18 +3925,20 @@
         const isMax = Boolean(slot && slot.isMax);
         const dropEdge = idx === 0 ? 'left' : (idx === 2 ? 'right' : '');
         const dropAttr = dropEdge ? `ondragover="handleWingDragOver(event)" ondragleave="handleWingDragLeave(event)" ondrop="handleNeutralEdgeDrop(event, '${dropEdge}')"` : '';
+        const shortTag = isMax ? 'R max' : (slot && slot.shortRole && slot.shortRole.includes('min') ? 'R min' : 'R orta');
         return `
-          <div ${dropAttr} class="rounded-xl p-2.5 border ${isMax ? 'border-amber-400/80 bg-slate-900/95' : 'border-slate-700/90 bg-slate-900/80'} flex flex-col justify-between gap-1.5 min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="w-6 h-6 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[11px] font-num font-extrabold shrink-0">2${ph.toLowerCase()}</span>
-              <span class="text-[10px] font-semibold text-slate-400">${sideWord[idx]}</span>
+          <div ${dropAttr} class="rounded-lg sm:rounded-xl p-1 sm:p-2.5 border ${isMax ? 'border-amber-400/80 bg-slate-900/95' : 'border-slate-700/90 bg-slate-900/80'} flex flex-col justify-between gap-1 sm:gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-0.5">
+              <span class="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[9px] sm:text-[11px] font-num font-extrabold shrink-0">2${ph.toLowerCase()}</span>
+              <span class="hidden sm:inline text-[10px] font-semibold text-slate-400">${sideWord[idx]}</span>
             </div>
             <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-num font-extrabold text-white truncate">${c ? c.coilCode : 'Atanmadı'}</div>
-              <div class="text-[11px] font-num font-bold text-amber-300 truncate mt-0.5">${c ? c.resistance + ' ' + c.unit : '—'}</div>
+              <div class="text-[9px] sm:text-sm font-num font-extrabold text-white truncate">${c ? c.coilCode : '—'}</div>
+              <div class="text-[8px] sm:text-[11px] font-num font-bold text-amber-300 truncate">${c ? c.resistance + ' ' + c.unit : '—'}</div>
             </div>
-            <div class="px-2 py-0.5 rounded-md text-[10px] font-bold truncate border ${isMax ? 'bg-amber-500/20 border-amber-400/50 text-amber-200' : 'bg-slate-800/90 border-slate-700 text-slate-300'}">
-              ${slot ? (slot.shortRole || slot.role) : 'AG bobini yok'}
+            <div class="px-1 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-bold truncate border text-center sm:text-left ${isMax ? 'bg-amber-500/20 border-amber-400/50 text-amber-200' : 'bg-slate-800/90 border-slate-700 text-slate-300'}">
+              <span class="sm:hidden">${slot ? shortTag : '—'}</span>
+              <span class="hidden sm:inline">${slot ? (slot.shortRole || slot.role) : 'AG bobini yok'}</span>
             </div>
           </div>
         `;
@@ -3521,10 +3947,10 @@
       const neutralCardHtml = `
         <div draggable="${!isLocked}" ondragstart="handleNeutralDragStart(event)" ondragover="handleWingDragOver(event)" ondragleave="handleWingDragLeave(event)" ondrop="handleNeutralEdgeDrop(event, '${neutralSide === 'left' ? 'right' : 'left'}')" onclick="toggleNeutralSide()"
           title="${isLocked ? 'Kilitli grupta konum değiştirilemez' : '2n Nötr buşingini diğer uca taşımak için sürükleyin veya tıklayın'}"
-          class="rounded-xl p-2.5 border-2 border-dashed border-emerald-400/70 bg-emerald-950/30 flex flex-col items-center justify-center text-center gap-1 select-none transition ${isLocked ? 'cursor-default opacity-80' : 'hover:bg-emerald-900/35 cursor-grab active:cursor-grabbing'}">
-          <div class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs font-num font-extrabold">2n</div>
-          <div class="text-xs font-extrabold text-emerald-200">Nötr (2n)</div>
-          <div class="text-[10px] font-medium text-emerald-300/80">${isLocked ? 'Kilitli' : 'Diğer uca taşı'}</div>
+          class="rounded-lg sm:rounded-xl p-1 sm:p-2.5 border-2 border-dashed border-emerald-400/70 bg-emerald-950/30 flex flex-col items-center justify-center text-center gap-0.5 sm:gap-1 select-none transition min-w-0 ${isLocked ? 'cursor-default opacity-80' : 'hover:bg-emerald-900/35 cursor-grab active:cursor-grabbing'}">
+          <div class="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[9px] sm:text-xs font-num font-extrabold">2n</div>
+          <div class="text-[9px] sm:text-xs font-extrabold text-emerald-200 truncate">Nötr</div>
+          <div class="text-[8px] sm:text-[10px] font-medium text-emerald-300/80 truncate">${isLocked ? 'Kilitli' : '⇄ Taşı'}</div>
         </div>
       `;
 
@@ -3537,18 +3963,20 @@
         const slot = ygBundle ? ygBundle.assignment[ph] : null;
         const c = slot ? slot.coil : null;
         const isMax = Boolean(slot && slot.isMax);
+        const shortTag = isMax ? 'R max' : (slot && slot.shortRole && slot.shortRole.includes('min') ? 'R min' : 'R orta');
         return `
-          <div class="rounded-xl p-2.5 border ${isMax ? 'border-indigo-400/80 bg-slate-900/95' : 'border-slate-700/90 bg-slate-900/80'} flex flex-col justify-between gap-1.5 min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[11px] font-num font-extrabold shrink-0">1${ph}</span>
-              <span class="text-[10px] font-semibold text-slate-400">${sideWord[idx]}</span>
+          <div class="rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 border ${isMax ? 'border-indigo-400/80 bg-slate-900/95' : 'border-slate-700/90 bg-slate-900/80'} flex flex-col justify-between gap-1 sm:gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-0.5">
+              <span class="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[9px] sm:text-[11px] font-num font-extrabold shrink-0">1${ph}</span>
+              <span class="hidden sm:inline text-[10px] font-semibold text-slate-400">${sideWord[idx]}</span>
             </div>
             <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-num font-extrabold text-white truncate">${c ? c.coilCode : 'Atanmadı'}</div>
-              <div class="text-[11px] font-num font-bold text-indigo-300 truncate mt-0.5">${c ? c.resistance + ' ' + c.unit : '—'}</div>
+              <div class="text-[9px] sm:text-sm font-num font-extrabold text-white truncate">${c ? c.coilCode : '—'}</div>
+              <div class="text-[8px] sm:text-[11px] font-num font-bold text-indigo-300 truncate">${c ? c.resistance + ' ' + c.unit : '—'}</div>
             </div>
-            <div class="px-2 py-0.5 rounded-md text-[10px] font-bold truncate border ${isMax ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200' : 'bg-slate-800/90 border-slate-700 text-slate-300'}">
-              ${slot ? (slot.shortRole || slot.role) : 'YG bobini yok'}
+            <div class="px-1 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-bold truncate border text-center sm:text-left ${isMax ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200' : 'bg-slate-800/90 border-slate-700 text-slate-300'}">
+              <span class="sm:hidden">${slot ? shortTag : '—'}</span>
+              <span class="hidden sm:inline">${slot ? (slot.shortRole || slot.role) : 'YG bobini yok'}</span>
             </div>
           </div>
         `;

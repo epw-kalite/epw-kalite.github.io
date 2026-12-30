@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uygunsuzluk Analiz Paneli — Europower World</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Aptos', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script>
+    // =========================================================================
+    // PORTAL RPC & EVENT KÖPRÜSÜ (index.html iframe <-> Google Sheets uyg_get)
+    // =========================================================================
+    (function() {
+      window.__PORTAL_USER = "";
+      window.__portalPending = {};
+      window.addEventListener("message", function(ev) {
+        var d = ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.__portalRpcResp && d.reqId && window.__portalPending[d.reqId]) {
+          var p = window.__portalPending[d.reqId];
+          delete window.__portalPending[d.reqId];
+          if (d.error) p.reject(new Error(d.error));
+          else p.resolve(d.result);
+          return;
+        }
+        if (d.__portalEvent === "setUser") {
+          window.__PORTAL_USER = d.user || "";
+          if (typeof window.__onPortalUserUpdate === "function") window.__onPortalUserUpdate(window.__PORTAL_USER);
+        } else if (d.__portalEvent === "refresh") {
+          if (typeof window.__onPortalRefresh === "function") window.__onPortalRefresh();
+        }
+      });
+      window.__portalCall = function(action, payload) {
+        return new Promise(function(resolve, reject) {
+          var reqId = "rpc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+          window.__portalPending[reqId] = { resolve: resolve, reject: reject };
+          window.parent.postMessage({ __portalRpcReq: true, reqId: reqId, action: action, payload: payload || {} }, "*");
+          setTimeout(function() {
+            if (window.__portalPending[reqId]) {
+              delete window.__portalPending[reqId];
+              reject(new Error("Portal yanıt zaman aşımı"));
+            }
+          }, 35000);
+        });
+      };
+    })();
+  </script>
+  <style>
+    body {
+      font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+    .svg-hit {
+      cursor: pointer;
+      transition: opacity 0.15s ease, filter 0.15s ease;
+    }
+    .svg-hit:hover {
+      opacity: 0.85;
+      filter: brightness(1.04);
+    }
+    #drawerBackdrop {
+      transition: opacity 0.2s ease;
+    }
+    #drawerPanel {
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #chartTooltip {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -100%);
+      transition: opacity 0.12s ease;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ======================================================================= -->
+  <!-- 1. TOP HEADER                                                           -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 border border-indigo-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Uygunsuzluk Analiz Paneli</h1>
+            <span id="liveModeBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300">
+              <span id="liveModeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="liveModeText">Canlı Veri</span>
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+            Harici (Tedarikçi) ve Dahili (Bölüm) bazlı etkileşimli kalite analizi
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <span id="headerCountBadge" class="num px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-100">
+          0 / 0 Rapor
+        </span>
+        <button type="button" id="btnRefreshLive" onclick="loadLiveRecords(false)"
+          class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-500 text-xs font-bold text-white transition cursor-pointer">
+          <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182" />
+          </svg>
+          <span>Yenile</span>
+        </button>
+        <button type="button" onclick="resetFilters()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 transition cursor-pointer">
+          <span>Filtreleri Sıfırla</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN CONTENT                                                            -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- LIVE SYNC ERROR / LOADING BANNER -->
+    <div id="syncBanner" class="hidden rounded-2xl border px-4 py-3 text-xs font-semibold flex items-center justify-between gap-3"></div>
+
+    <!-- 2. UNIFIED FILTER BAR -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-3">
+      <!-- Row A: Inline Live Search + Date Range + Quick Range Buttons -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+        <!-- Direct Inline Search -->
+        <div class="lg:col-span-5">
+          <label for="fSearch" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">Hızlı Arama</label>
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input id="fSearch" type="text" autocomplete="off" oninput="onSearchInput(this.value)"
+              placeholder="Seri No, Rapor No, Proje No, Tedarikçi veya Bölüm ara..."
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600" />
+            <button type="button" id="btnClearSearch" onclick="clearSearch()" aria-label="Aramayı temizle"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-600 text-[11px] font-bold flex items-center justify-center cursor-pointer">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Date Range -->
+        <div class="lg:col-span-3 grid grid-cols-2 gap-2">
+          <div>
+            <label for="fDateStart" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">Başlangıç</label>
+            <input id="fDateStart" type="date" onchange="onDateManualChange()"
+              class="num w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-600 cursor-pointer" />
+          </div>
+          <div>
+            <label for="fDateEnd" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bitiş</label>
+            <input id="fDateEnd" type="date" onchange="onDateManualChange()"
+              class="num w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-600 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Quick Range Buttons -->
+        <div class="lg:col-span-4 flex flex-wrap items-center gap-1.5 lg:justify-end">
+          <button type="button" id="preset-ALL" onclick="applyDatePreset('ALL')" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer">Tümü</button>
+          <button type="button" id="preset-30D" onclick="applyDatePreset('30D')" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer">Son 30 Gün</button>
+          <button type="button" id="preset-90D" onclick="applyDatePreset('90D')" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer">Son 90 Gün</button>
+          <button type="button" id="preset-MONTH" onclick="applyDatePreset('MONTH')" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer">Bu Ay</button>
+          <button type="button" id="preset-YEAR" onclick="applyDatePreset('YEAR')" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer">Bu Yıl</button>
+        </div>
+      </div>
+
+      <!-- Row B: Source Segmented Toggle + Durum + Karar -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Kaynak Segmented -->
+          <div class="inline-flex p-0.5 rounded-xl bg-slate-100 border border-slate-200 gap-0.5">
+            <button type="button" id="src-ALL" onclick="setFilter('source', 'ALL')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Tümü</button>
+            <button type="button" id="src-Harici" onclick="setFilter('source', 'Harici')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Harici</button>
+            <button type="button" id="src-Dahili" onclick="setFilter('source', 'Dahili')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Dahili</button>
+          </div>
+
+          <!-- Durum Select -->
+          <select id="fStatus" onchange="setFilter('status', this.value)" aria-label="Durum Filtresi"
+            class="rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-600 cursor-pointer">
+            <option value="ALL">Durum: Tümü</option>
+            <option value="Açık">Açık</option>
+            <option value="Tamamlandı">Tamamlandı</option>
+          </select>
+
+          <!-- Karar Select -->
+          <select id="fDecision" onchange="setFilter('decision', this.value)" aria-label="Karar Filtresi"
+            class="rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-600 cursor-pointer">
+            <option value="ALL">Karar: Tümü</option>
+            <option value="Tadilat">Tadilat</option>
+            <option value="İade">İade</option>
+            <option value="Bildirim">Bildirim</option>
+            <option value="Red">Red</option>
+            <option value="Diğer">Diğer</option>
+          </select>
+        </div>
+
+        <span id="activeRangeLabel" class="num text-[11px] font-semibold text-slate-500">Tarih Aralığı: Tümü</span>
+      </div>
+    </section>
+
+    <!-- 3. 4 CLEAN KPI CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <!-- KPI 1: Toplam Uygunsuzluk -->
+      <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-slate-800 shadow-xs p-4 flex flex-col justify-between gap-2.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Uygunsuzluk</span>
+        <div id="kpiTotal" class="num text-3xl font-extrabold text-slate-900">0</div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+          <span class="num px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-700">
+            Harici: <span id="kpiHarici">0</span>
+          </span>
+          <span class="num px-2 py-0.5 rounded-md bg-violet-50 border border-violet-200 text-[11px] font-bold text-violet-700">
+            Dahili: <span id="kpiDahili">0</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Açık / Tamamlandı -->
+      <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-rose-600 shadow-xs p-4 flex flex-col justify-between gap-2.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Açık / Tamamlandı</span>
+        <div class="flex items-baseline gap-2">
+          <span id="kpiOpen" class="num text-3xl font-extrabold text-rose-600">0</span>
+          <span class="text-slate-300 font-bold">/</span>
+          <span id="kpiClosed" class="num text-2xl font-extrabold text-emerald-600">0</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 pt-2 border-t border-slate-100">
+          <span>Tamamlanma oranı</span>
+          <strong id="kpiClosePct" class="num text-emerald-700">%0</strong>
+        </div>
+      </div>
+
+      <!-- KPI 3: Toplam Kayıp İşçilik -->
+      <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-xs p-4 flex flex-col justify-between gap-2.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Kayıp İşçilik</span>
+        <div class="flex items-baseline gap-1.5">
+          <span id="kpiHours" class="num text-3xl font-extrabold text-slate-900">0</span>
+          <span class="text-sm font-bold text-slate-500">sa</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-semibold pt-2 border-t border-slate-100">
+          <span class="text-sky-700">Harici: <strong id="kpiHoursH" class="num">0 sa</strong></span>
+          <span class="text-violet-700">Dahili: <strong id="kpiHoursD" class="num">0 sa</strong></span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Toplam Tadilat Maliyeti -->
+      <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-sky-600 shadow-xs p-4 flex flex-col justify-between gap-2.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Tadilat Maliyeti</span>
+        <div id="kpiCost" class="num text-2xl sm:text-3xl font-extrabold text-slate-900 truncate">₺0</div>
+        <div class="flex items-center justify-between text-[11px] font-semibold pt-2 border-t border-slate-100">
+          <span class="text-sky-700">Harici: <strong id="kpiCostH" class="num">₺0</strong></span>
+          <span class="text-violet-700">Dahili: <strong id="kpiCostD" class="num">₺0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. VISUAL CHARTS ROW 1 (3-COLUMN) -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Chart 1: Harici / Dahili Dağılımı -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">Harici / Dahili Dağılımı</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Filtrelemek için dilime veya satıra tıklayın.</p>
+        </div>
+        <div id="sourceDonutHost" class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-center gap-4"></div>
+      </div>
+
+      <!-- Chart 2: Karar Dağılımı -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">Karar Dağılımı</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Detay raporlar için karar dilimine tıklayın.</p>
+        </div>
+        <div id="decisionDonutHost" class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-center gap-4"></div>
+      </div>
+
+      <!-- Chart 3: Aylık Uygunsuzluk Trendi -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Aylık Uygunsuzluk Trendi</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Aylık raporları açmak için sütuna tıklayın.</p>
+          </div>
+          <div class="flex items-center gap-2.5 text-[10.5px] font-semibold shrink-0">
+            <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-sm bg-rose-600"></span>Açık</span>
+            <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>Tamam</span>
+          </div>
+        </div>
+        <div id="monthlyTrendHost" class="w-full"></div>
+      </div>
+    </section>
+
+    <!-- 5. CORE COMPARISON ROW 2 (2-COLUMN EQUAL GRID) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Left Card: Harici — Tedarikçi Bazlı -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col gap-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Harici — Tedarikçi Bazlı Uygunsuzluk Dağılımı</h2>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Tedarikçiye tıklayarak ilgili tüm uygunsuzluk kayıtlarını inceleyin.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold shrink-0">
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Açık</span>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Tamamlandı</span>
+          </div>
+        </div>
+        <div id="supplierBarsHost" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Right Card: Dahili — Bölüm (Hata Yeri) Bazlı -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col gap-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Dahili — Bölüm (Hata Yeri) Bazlı Uygunsuzluk Dağılımı</h2>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Bölüme tıklayarak kurum içi uygunsuzluk kayıtlarını inceleyin.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold shrink-0">
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Açık</span>
+            <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Tamamlandı</span>
+          </div>
+        </div>
+        <div id="deptBarsHost" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- 6. SECONDARY ANALYTICS ROW 3 (2-COLUMN) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Left Card: Uygunsuzluk Nedenleri ve Karar Özeti (Harici / Dahili Ayrılabilir) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2.5 border-b border-slate-100 pb-3">
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Uygunsuzluk Nedenleri ve Karar Özeti</h2>
+              <p id="reasonSubtitle" class="text-[11px] text-slate-500 mt-0.5">Hata nedenlerini Harici ve Dahili olarak ayrı ayrı inceleyin.</p>
+            </div>
+            <!-- Card-Level Harici / Dahili Switcher -->
+            <div class="inline-flex p-0.5 rounded-xl bg-slate-100 border border-slate-200 gap-0.5 shrink-0">
+              <button type="button" id="rscope-ALL" onclick="setReasonScope('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">Tümü</button>
+              <button type="button" id="rscope-Harici" onclick="setReasonScope('Harici')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">Harici</button>
+              <button type="button" id="rscope-Dahili" onclick="setReasonScope('Dahili')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">Dahili</button>
+            </div>
+          </div>
+
+          <!-- Legend for stacked Harici / Dahili reason bars -->
+          <div id="reasonLegendRow" class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>Harici</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>Dahili</span>
+            </div>
+            <span id="reasonScopeCount" class="num font-bold text-slate-700">0 rapor</span>
+          </div>
+
+          <div id="reasonBarsHost" class="space-y-2.5"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <div id="reasonSplitBar"></div>
+          <div id="reasonDecisionPills" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Right Card: Güç (MVA) Bazlı Dağılım -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Güç (MVA) Bazlı Dağılım</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">Güç sınıfına göre açık, tamamlanan ve kayıp işçilik özeti.</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-semibold shrink-0">
+              <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Açık</span>
+              <span class="inline-flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Tamamlandı</span>
+            </div>
+          </div>
+          <div id="mvaHost" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- 7. SLIDE-OVER DETAIL DRAWER (DRILL-DOWN)                                -->
+  <!-- ======================================================================= -->
+  <div id="drawerRoot" class="hidden fixed inset-0 z-50">
+    <div id="drawerBackdrop" onclick="closeDrawer()" class="fixed inset-0 bg-slate-900/55 backdrop-blur-[1px] opacity-0"></div>
+
+    <div id="drawerPanel" class="fixed top-0 right-0 bottom-0 w-full max-w-2xl bg-slate-50 shadow-2xl border-l border-slate-200 flex flex-col translate-x-full">
+      <!-- Drawer Header -->
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-900 text-white flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="drawerTag" class="px-2 py-0.5 rounded bg-indigo-600 text-[10px] font-extrabold uppercase tracking-wider">-</span>
+            <span id="drawerCountBadge" class="num px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 text-[10.5px] font-bold">0 rapor</span>
+          </div>
+          <h3 id="drawerTitle" class="text-base sm:text-lg font-extrabold tracking-tight truncate mt-1">-</h3>
+        </div>
+        <button type="button" onclick="closeDrawer()" aria-label="Kapat"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer shrink-0">
+          Kapat
+        </button>
+      </div>
+
+      <!-- Drawer Summary KPIs + Mini Breakdown + Local Search -->
+      <div class="px-4 sm:px-5 py-3 bg-white border-b border-slate-200 space-y-3 shrink-0">
+        <div id="drawerKpis" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center"></div>
+        <div id="drawerBreakdown" class="space-y-1.5"></div>
+        <input id="drawerSearchInput" type="text" autocomplete="off" oninput="onDrawerSearch(this.value)"
+          placeholder="Bu listede Seri No, Rapor No, Proje No veya tanım ara..."
+          class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:border-indigo-600" />
+      </div>
+
+      <!-- Drawer Expandable Accordion List -->
+      <div id="drawerListHost" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOOLTIP -->
+  <div id="chartTooltip" class="bg-slate-900 text-white text-[11px] font-medium px-2.5 py-1.5 rounded-lg shadow-lg border border-slate-700 whitespace-nowrap"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, PARSERS & SAFE ESCAPING
+    // =========================================================================
+    const MONTHS_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const IS_IN_PORTAL = (function() {
+      try { return window.parent !== window; } catch (e) { return true; }
+    })();
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function jsArg(s) {
+      return esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+    }
+
+    function fmtNum(n, dec = 0) {
+      return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtTL(n) {
+      return '₺' + Math.round(Number(n || 0)).toLocaleString('tr-TR');
+    }
+
+    function parseNumTR(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      let s = String(val == null ? '' : val).trim();
+      if (!s || s === '-') return 0;
+      s = s.replace(/[₺\s]/g, '').replace(/TL|TRY|saat|sa/gi, '').trim();
+      if (s.includes(',') && s.includes('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+        s = s.replace(/\./g, '');
+      }
+      const m = s.match(/-?\d+(\.\d+)?/);
+      return m ? (parseFloat(m[0]) || 0) : 0;
+    }
+
+    function parseDateTR(str) {
+      const s = String(str || '').trim();
+      if (!s) return null;
+      const tr = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+      if (tr) return new Date(Number(tr[3]), Number(tr[2]) - 1, Number(tr[1]));
+      const iso = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+      if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      return null;
+    }
+
+    function toIsoDate(d) {
+      if (!d) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function isoToTR(iso) {
+      if (!iso || iso.length < 10) return iso || '-';
+      const [y, m, d] = iso.slice(0, 10).split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    function getYearMonth(d) {
+      if (!d) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function fmtYearMonthTR(ym) {
+      if (!ym || ym.length < 7) return ym || '-';
+      const [y, m] = ym.split('-');
+      return `${MONTHS_TR[Number(m) - 1] || m} ${y}`;
+    }
+
+    function normSupplier(raw) {
+      const s = String(raw || '').trim();
+      if (!s || s === '-') return '';
+      const up = s.toLocaleUpperCase('tr-TR');
+      if (up.includes('EUROPOWER') || up.includes('EUROPWER')) return 'EUROPOWER ENERJİ';
+      if (up.includes('ECE')) return 'ECE TRAFO';
+      if (up.includes('YILDIZ')) return 'YILDIZ AĞAÇ İZOLASYON';
+      if (up === 'TEM' || up.includes('TEM TRAFO')) return 'TEM TRAFO';
+      if (up.includes('ANKARA SERAM')) return 'ANKARA SERAMİK';
+      if (up.includes('TUĞRA')) return 'TUĞRA ETİKET';
+      if (up.includes('SIEYUAN')) return 'SIEYUAN';
+      if (up.includes('HUAMING') || up === 'HM') return 'HUAMING';
+      return up;
+    }
+
+    function normDecision(raw) {
+      const s = String(raw || '').trim();
+      const lo = s.toLocaleLowerCase('tr-TR');
+      if (lo.includes('tadilat')) return 'Tadilat';
+      if (lo.includes('iade')) return 'İade';
+      if (lo.includes('bildirim') || lo.includes('bilgi')) return 'Bildirim';
+      if (lo.includes('red') || lo.includes('ret')) return 'Red';
+      return 'Diğer';
+    }
+
+    function normMva(raw) {
+      const s = String(raw || '').trim();
+      if (!s || s === '-') return 'Belirtilmemiş';
+      const numMatch = s.replace(',', '.').match(/\d+(\.\d+)?/);
+      if (!numMatch) return s;
+      const numVal = parseFloat(numMatch[0]);
+      if (!isFinite(numVal)) return s;
+      return `${numVal} MVA`;
+    }
+
+    function normalizeRecord(r) {
+      const tedarikci = normSupplier(r.tedarikci);
+      const rawTur = String(r.uygunsuzlukTuru || '').trim().toLocaleLowerCase('tr-TR');
+      let tur = 'Dahili';
+      if (rawTur.includes('harici')) tur = 'Harici';
+      else if (rawTur.includes('dahili')) tur = 'Dahili';
+      else if (tedarikci) tur = 'Harici';
+
+      const rawDur = String(r.durum || 'Açık').trim().toLocaleLowerCase('tr-TR');
+      const durum = (rawDur.includes('tamam') || rawDur.includes('kapal')) ? 'Tamamlandı' : 'Açık';
+
+      return {
+        raporNo: String(r.raporNo || '').trim() || '-',
+        raporTarihi: String(r.raporTarihi || '').trim(),
+        projeNo: String(r.projeNo || '').trim() || '-',
+        seriNo: String(r.seriNo || '').trim() || '-',
+        guc: normMva(r.guc),
+        gerilim: String(r.gerilim || '').trim() || '-',
+        uygunsuzlukTuru: tur,
+        tedarikci: tur === 'Harici' ? (tedarikci || 'Belirtilmemiş') : '',
+        tespitBirim: String(r.tespitBirim || '').trim() || '-',
+        hataYeri: String(r.hataYeri || '').trim() || 'Belirtilmemiş',
+        uygunsuzlukNedeni: String(r.uygunsuzlukNedeni || '').trim() || 'Belirtilmemiş',
+        hataliMiktar: String(r.hataliMiktar || '').trim() || '-',
+        hataliBirim: String(r.hataliBirim || '').trim(),
+        teknikResimNo: String(r.teknikResimNo || '').trim() || '-',
+        kayipIscilik: parseNumTR(r.kayipIscilik),
+        tadilatMaliyeti: parseNumTR(r.tadilatMaliyeti),
+        uygunsuzlukTanimi: String(r.uygunsuzlukTanimi || '').trim() || '-',
+        aciklama: String(r.aciklama || '').trim() || '-',
+        karar: normDecision(r.karar),
+        kararRaw: String(r.karar || '').trim() || '-',
+        tespitiYapan: String(r.tespitiYapan || '').trim() || '-',
+        tespitiOnaylayan: String(r.tespitiOnaylayan || '').trim() || '-',
+        durum,
+        kapanisTarihi: String(r.kapanisTarihi || '').trim(),
+        aksiyonNotu: String(r.aksiyonNotu || '').trim() || '-'
+      };
+    }
+
+    // =========================================================================
+    // 2. DEMO DATASET (YALNIZCA PORTAL DIŞINDA STANDALONE AÇILDIĞINDA)
+    // =========================================================================
+    function buildDemoRecords() {
+      const suppliers = [
+        { name: 'EUROPOWER ENERJİ',      count: 8 },
+        { name: 'ECE TRAFO',             count: 6 },
+        { name: 'YILDIZ AĞAÇ İZOLASYON', count: 5 },
+        { name: 'TEM TRAFO',             count: 4 },
+        { name: 'DEXCON',                count: 3 },
+        { name: 'ALFA İZOLASYON',        count: 2 },
+        { name: 'KARDEŞLER ÇELİK',       count: 2 }
+      ];
+      const departments = [
+        { name: 'Son Montaj',            count: 5 },
+        { name: 'Ön Montaj',             count: 3 },
+        { name: 'Kablaj',                count: 3 },
+        { name: 'Sarım',                 count: 2 },
+        { name: 'Giriş Kalite Kontrol',  count: 2 },
+        { name: 'Proses Kalite Kontrol', count: 2 },
+        { name: 'İlk Montaj',            count: 1 }
+      ];
+      const projects = [
+        { projeNo: '26-001', seris: ['1087', '1088', '1090', '1092'], guc: '100 MVA',  gerilim: '154/33 kV'   },
+        { projeNo: '26-004', seris: ['1082', '1083', '1085'],         guc: '62.5 MVA', gerilim: '154/15.8 kV' },
+        { projeNo: '26-012', seris: ['1089', '1091', '1093'],         guc: '20 MVA',   gerilim: '66/11 kV'    },
+        { projeNo: '26-018', seris: ['1094', '1095'],                 guc: '100 MVA',  gerilim: '154/33 kV'   }
+      ];
+      const hariciTemplates = [
+        { neden: 'Hasarlı Malzeme',    tanim: 'Prespan bariyer kenarında ezilme ve nakliye hasarı tespit edildi.',           aciklama: 'Paletleme sırasında köşe koruyucu kullanılmamış.' },
+        { neden: 'Çap ve Boy Hatası',  tanim: 'YG buşing flanşı çap ve delik ekseni teknik resim toleransı dışında geldi.',   aciklama: 'CNC işleme eksen kaçıklığı +2.8 mm ölçüldü.' },
+        { neden: 'Eksik Malzeme',      tanim: 'OLTC kumanda kablosu ve bağlantı rakorları eksik sevk edildi.',               aciklama: 'Sevk listesinde tam görünmesine rağmen 2 takım eksik.' },
+        { neden: 'Çap ve Boy Hatası',  tanim: 'AG bakır bara boy ölçüsü teknik resme göre 12 mm uzun kesilmiş.',              aciklama: 'Fazlar arası mesafe kontrolünde tespit edildi.' },
+        { neden: 'İzolasyon Hatası',   tanim: 'Silindir prespan tüp yüzeyinde delaminasyon ve kabarma mevcut.',              aciklama: 'Tedarikçi presleme sıcaklığı kontrol edilmeli.' },
+        { neden: 'Fonksiyon Hatası',   tanim: 'Yağ seviye göstergesi kontak çıkışı testte sinyal vermedi.',                  aciklama: 'Mikro switch mekanizması takılı kalıyor.' },
+        { neden: 'FAT',                tanim: 'Soğutma fanı motoru nominal akım değerinin üzerinde akım çekti.',             aciklama: 'FAT öncesi çalışma testinde rulman sürtünmesi görüldü.' }
+      ];
+      const dahiliTemplates = [
+        { neden: 'Montaj Hatası',      tanim: 'Çekirdek üst boyunduruk saplama tork değeri eksik sıkılmış.',                 aciklama: 'Proses kontrol tork doğrulamasında 2 saplama gevşek bulundu.' },
+        { neden: 'Çap ve Boy Hatası',  tanim: 'YG bobin iç çapı ve aksiyal boyu presleme sonrası tolerans dışı ölçüldü.',    aciklama: 'Sarım tansiyon ayarı ve ara takoz kalınlığı revize edildi.' },
+        { neden: 'İzolasyon Hatası',   tanim: 'Çekirdek kademe izolasyon kağıdı montaj sırasında yırtıldı.',                 aciklama: 'Bobin indirme kılavuzu hizalaması düzeltildi.' },
+        { neden: 'Montaj Hatası',      tanim: 'Kablaj terminal kutusunda PT100 kablo etiketlemesi ters yapılmış.',           aciklama: 'Şema doğrulama kontrolünde 2 ve 3 numaralı uçlar düzeltildi.' },
+        { neden: 'FAT',                tanim: 'Kazan kapak contası sıkım sonrası köşede yağ terlemesi görüldü.',             aciklama: 'Conta kanalı temizlenip yeni conta ile tekrar torklandı.' },
+        { neden: 'Fonksiyon Hatası',   tanim: 'Kademe değiştirici motor tahrik mekanizması limit anahtarı erken kesti.',     aciklama: 'Kaplin açı ayarı yeniden kalibre edildi.' },
+        { neden: 'Hasarlı Malzeme',    tanim: 'Ön montaj sırasında AG bakır bağlantı iletkeni izolasyonu zedelendi.',        aciklama: 'Krepon kağıt ile yeniden izolasyon sarılarak onaylandı.' }
+      ];
+      const inspectors = ['Eslem Tuna Keskin', 'Ahmet Yılmaz', 'Mehmet Demir', 'Selin Kaya', 'Burak Özkan'];
+      const approvers = ['Kalite Kontrol Müdürü', 'Üretim Kalite Sorumlusu', 'Baş Kalite Mühendisi'];
+      const units = ['Adet', 'Takım', 'Metre'];
+      const closedNotes = [
+        'Tadilat tamamlandı, kalite kontrol onayı ile üretime verildi.',
+        'Tedarikçiden yenisi temin edilerek montajı tamamlandı.',
+        'Yeniden işleme ve ölçü doğrulaması yapılarak kapatıldı.'
+      ];
+      const openNotes = [
+        'Tedarikçiden ikame malzeme sevkiyatı bekleniyor.',
+        'Mühendislik değerlendirmesi ve tadilat resmi bekleniyor.',
+        'Yeniden işleme planlandı, saha uygulaması devam ediyor.'
+      ];
+
+      const hPool = [];
+      suppliers.forEach(s => { for (let i = 0; i < s.count; i++) hPool.push(s.name); });
+      const dPool = [];
+      departments.forEach(d => { for (let i = 0; i < d.count; i++) dPool.push(d.name); });
+
+      const rows = [];
+      let hi = 0, di = 0;
+      const yr = new Date().getFullYear();
+
+      for (let i = 0; i < 48; i++) {
+        const isHarici = (hi < hPool.length) && (di >= dPool.length || i % 5 < 3);
+        const tur = isHarici ? 'Harici' : 'Dahili';
+        const tedarikci = isHarici ? hPool[hi++] : '';
+        const hataYeri = isHarici ? departments[(i * 3 + 1) % departments.length].name : dPool[di++];
+        const proj = projects[(i * 5 + 1) % projects.length];
+        const seriNo = proj.seris[(i * 3) % proj.seris.length];
+
+        const monthNum = 1 + Math.floor(i / 4);
+        const dayNum = 4 + ((i * 7) % 23);
+        const dd = String(dayNum).padStart(2, '0');
+        const mm = String(monthNum).padStart(2, '0');
+        const raporTarihi = `${dd}.${mm}.${yr}`;
+        const tpl = isHarici ? hariciTemplates[i % hariciTemplates.length] : dahiliTemplates[i % dahiliTemplates.length];
+
+        const isClosed = (monthNum <= 6 && i % 4 !== 0) || (monthNum > 6 && monthNum <= 10 && i % 2 === 0) || (monthNum > 10 && i % 4 === 0);
+        const durum = isClosed ? 'Tamamlandı' : 'Açık';
+        const kapanisTarihi = isClosed ? `${String(Math.min(28, dayNum + 3)).padStart(2, '0')}.${mm}.${yr}` : '';
+
+        let karar = 'Tadilat';
+        const km = i % 12;
+        if (km >= 6 && km <= 8) karar = 'Bildirim';
+        else if (km >= 9 && km <= 10) karar = isHarici ? 'İade' : 'Tadilat';
+        else if (km === 11) karar = 'Red';
+
+        const kayipIscilik = Number((2 + ((i * 5) % 14) * 1.5 + (karar === 'Tadilat' ? 3 : 0)).toFixed(1));
+        const tadilatMaliyeti = karar === 'Bildirim'
+          ? 0
+          : Math.round((1800 + ((i * 9) % 13) * 1250 + (proj.guc === '100 MVA' ? 2400 : 0)) / 100) * 100;
+
+        rows.push(normalizeRecord({
+          raporNo: `GTR-UR-${yr}-${String(1 + i).padStart(3, '0')}`,
+          raporTarihi,
+          projeNo: proj.projeNo,
+          seriNo,
+          guc: proj.guc,
+          gerilim: proj.gerilim,
+          uygunsuzlukTuru: tur,
+          tedarikci,
+          tespitBirim: isHarici ? 'Giriş Kalite Kontrol' : 'Proses Kalite Kontrol',
+          hataYeri,
+          uygunsuzlukNedeni: tpl.neden,
+          hataliMiktar: 1 + (i % 5),
+          hataliBirim: units[i % units.length],
+          teknikResimNo: `TR-${proj.projeNo}-${101 + (i % 35)}`,
+          kayipIscilik,
+          tadilatMaliyeti,
+          uygunsuzlukTanimi: tpl.tanim,
+          aciklama: tpl.aciklama,
+          karar,
+          tespitiYapan: inspectors[i % inspectors.length],
+          tespitiOnaylayan: approvers[i % approvers.length],
+          durum,
+          kapanisTarihi,
+          aksiyonNotu: isClosed ? closedNotes[i % closedNotes.length] : openNotes[i % openNotes.length]
+        }));
+      }
+
+      return sortRecordsDesc(rows);
+    }
+
+    function sortRecordsDesc(rows) {
+      return rows.sort((a, b) => {
+        const da = parseDateTR(a.raporTarihi);
+        const db = parseDateTR(b.raporTarihi);
+        const diff = (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+        if (diff !== 0) return diff;
+        return String(b.raporNo || '').localeCompare(String(a.raporNo || ''), 'tr-TR', { numeric: true });
+      });
+    }
+
+    // =========================================================================
+    // 3. STATE & LIVE DATA LOADER
+    // =========================================================================
+    let RECORDS = [];
+    let isLoadingLive = false;
+
+    const state = {
+      search: '',
+      dateStart: '',
+      dateEnd: '',
+      datePreset: 'ALL',
+      source: 'ALL',
+      status: 'ALL',
+      decision: 'ALL',
+      reasonScope: 'ALL'
+    };
+
+    const drawerState = {
+      open: false,
+      tag: '',
+      title: '',
+      baseRecords: [],
+      search: '',
+      expanded: new Set()
+    };
+
+    function setSyncBanner(type, text) {
+      const el = document.getElementById('syncBanner');
+      if (!el) return;
+      if (!text) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      const clsMap = {
+        loading: 'rounded-2xl border border-indigo-200 bg-indigo-50 text-indigo-800 px-4 py-3 text-xs font-semibold flex items-center justify-between gap-3',
+        error: 'rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-xs font-semibold flex items-center justify-between gap-3',
+        info: 'rounded-2xl border border-slate-200 bg-white text-slate-700 px-4 py-3 text-xs font-semibold flex items-center justify-between gap-3'
+      };
+      el.className = clsMap[type] || clsMap.info;
+      el.innerHTML = `<span>${esc(text)}</span>` + (type === 'error'
+        ? `<button type="button" onclick="loadLiveRecords(false)" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer shrink-0">Tekrar Dene</button>`
+        : '');
+    }
+
+    function updateLiveBadge(mode, text) {
+      const dot = document.getElementById('liveModeDot');
+      const txt = document.getElementById('liveModeText');
+      if (!dot || !txt) return;
+      txt.textContent = text;
+      if (mode === 'loading') dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+      else if (mode === 'error') dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+      else if (mode === 'demo') dot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
+      else dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+    }
+
+    async function loadLiveRecords(silent) {
+      if (!IS_IN_PORTAL) {
+        RECORDS = buildDemoRecords();
+        updateLiveBadge('demo', 'Önizleme (Örnek Veri)');
+        setSyncBanner(null, '');
+        renderDashboard();
+        return;
+      }
+      if (isLoadingLive) return;
+      isLoadingLive = true;
+      const icon = document.getElementById('refreshIcon');
+      if (icon) icon.classList.add('animate-spin');
+      updateLiveBadge('loading', 'Güncelleniyor...');
+      if (!silent && RECORDS.length === 0) {
+        setSyncBanner('loading', 'Google E-Tablo üzerinden canlı uygunsuzluk kayıtları yükleniyor...');
+      }
+      try {
+        const res = await window.__portalCall('uyg_get', {});
+        const rawArr = Array.isArray(res) ? res : (res && Array.isArray(res.records) ? res.records : []);
+        RECORDS = sortRecordsDesc(rawArr.map(normalizeRecord));
+        const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+        updateLiveBadge('live', `Canlı • ${nowStr}`);
+        setSyncBanner(null, '');
+        renderDashboard();
+        if (drawerState.open) closeDrawer();
+      } catch (err) {
+        updateLiveBadge('error', 'Bağlantı Hatası');
+        setSyncBanner('error', 'Canlı uygunsuzluk verisi alınamadı: ' + (err && err.message ? err.message : String(err)));
+      } finally {
+        isLoadingLive = false;
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    window.__onPortalRefresh = function() {
+      loadLiveRecords(true);
+    };
+
+    // =========================================================================
+    // 4. FILTER ENGINE
+    // =========================================================================
+    function getFilteredRecords(ignoreSource) {
+      const q = state.search.trim().toLocaleLowerCase('tr-TR');
+      const dStart = state.dateStart ? parseDateTR(state.dateStart) : null;
+      const dEnd = state.dateEnd ? parseDateTR(state.dateEnd) : null;
+
+      return RECORDS.filter(r => {
+        if (!ignoreSource && state.source !== 'ALL' && r.uygunsuzlukTuru !== state.source) return false;
+        if (state.status !== 'ALL' && r.durum !== state.status) return false;
+        if (state.decision !== 'ALL' && r.karar !== state.decision) return false;
+
+        if (dStart || dEnd) {
+          const rd = parseDateTR(r.raporTarihi);
+          if (!rd) return false;
+          if (dStart && rd < dStart) return false;
+          if (dEnd && rd > dEnd) return false;
+        }
+
+        if (q) {
+          const hay = `${r.seriNo} ${r.raporNo} ${r.projeNo} ${r.tedarikci} ${r.hataYeri} ${r.uygunsuzlukNedeni} ${r.uygunsuzlukTanimi} ${r.teknikResimNo}`.toLocaleLowerCase('tr-TR');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function groupBy(list, keyFn) {
+      const map = new Map();
+      list.forEach(r => {
+        const k = keyFn(r) || 'Belirtilmemiş';
+        if (!map.has(k)) map.set(k, { key: k, count: 0, open: 0, closed: 0, harici: 0, dahili: 0, hours: 0, cost: 0, records: [] });
+        const g = map.get(k);
+        g.count++;
+        if (r.durum === 'Açık') g.open++; else g.closed++;
+        if (r.uygunsuzlukTuru === 'Harici') g.harici++; else g.dahili++;
+        g.hours += Number(r.kayipIscilik || 0);
+        g.cost += Number(r.tadilatMaliyeti || 0);
+        g.records.push(r);
+      });
+      return Array.from(map.values()).sort((a, b) => b.count - a.count || b.open - a.open);
+    }
+
+    function onSearchInput(val) {
+      state.search = val;
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !val.trim());
+      renderDashboard();
+    }
+
+    function clearSearch() {
+      state.search = '';
+      document.getElementById('fSearch').value = '';
+      document.getElementById('btnClearSearch').classList.add('hidden');
+      renderDashboard();
+    }
+
+    function applyDatePreset(preset) {
+      state.datePreset = preset;
+      const now = new Date();
+      const yr = now.getFullYear();
+      if (preset === 'ALL') {
+        state.dateStart = '';
+        state.dateEnd = '';
+      } else if (preset === '30D') {
+        const s = new Date(now);
+        s.setDate(s.getDate() - 30);
+        state.dateStart = toIsoDate(s);
+        state.dateEnd = toIsoDate(now);
+      } else if (preset === '90D') {
+        const s = new Date(now);
+        s.setDate(s.getDate() - 90);
+        state.dateStart = toIsoDate(s);
+        state.dateEnd = toIsoDate(now);
+      } else if (preset === 'MONTH') {
+        state.dateStart = `${yr}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+        state.dateEnd = toIsoDate(now);
+      } else if (preset === 'YEAR') {
+        state.dateStart = `${yr}-01-01`;
+        state.dateEnd = `${yr}-12-31`;
+      }
+      document.getElementById('fDateStart').value = state.dateStart;
+      document.getElementById('fDateEnd').value = state.dateEnd;
+      renderDashboard();
+    }
+
+    function onDateManualChange() {
+      state.dateStart = document.getElementById('fDateStart').value || '';
+      state.dateEnd = document.getElementById('fDateEnd').value || '';
+      state.datePreset = (!state.dateStart && !state.dateEnd) ? 'ALL' : 'CUSTOM';
+      renderDashboard();
+    }
+
+    function setFilter(key, val) {
+      state[key] = val;
+      if (key === 'source') state.reasonScope = val;
+      if (key === 'status') document.getElementById('fStatus').value = val;
+      if (key === 'decision') document.getElementById('fDecision').value = val;
+      renderDashboard();
+    }
+
+    function setReasonScope(scope) {
+      state.reasonScope = scope;
+      if (state.source !== 'ALL' && state.source !== scope) {
+        state.source = 'ALL';
+      }
+      renderDashboard();
+    }
+
+    function toggleSourceFromChart(src) {
+      const next = state.source === src ? 'ALL' : src;
+      state.source = next;
+      state.reasonScope = next;
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      state.search = '';
+      state.dateStart = '';
+      state.dateEnd = '';
+      state.datePreset = 'ALL';
+      state.source = 'ALL';
+      state.status = 'ALL';
+      state.decision = 'ALL';
+      state.reasonScope = 'ALL';
+      document.getElementById('fSearch').value = '';
+      document.getElementById('btnClearSearch').classList.add('hidden');
+      document.getElementById('fDateStart').value = '';
+      document.getElementById('fDateEnd').value = '';
+      document.getElementById('fStatus').value = 'ALL';
+      document.getElementById('fDecision').value = 'ALL';
+      renderDashboard();
+    }
+
+    function showTooltip(e, html) {
+      const tt = document.getElementById('chartTooltip');
+      tt.innerHTML = html;
+      tt.style.left = `${e.clientX}px`;
+      tt.style.top = `${e.clientY - 12}px`;
+      tt.style.opacity = '1';
+    }
+    function hideTooltip() {
+      document.getElementById('chartTooltip').style.opacity = '0';
+    }
+
+    // =========================================================================
+    // 5. RENDER DASHBOARD
+    // =========================================================================
+    function renderToolbarState() {
+      ['ALL', '30D', '90D', 'MONTH', 'YEAR'].forEach(p => {
+        const b = document.getElementById(`preset-${p}`);
+        if (!b) return;
+        b.className = state.datePreset === p
+          ? 'px-2.5 py-2 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-xs font-bold transition cursor-pointer'
+          : 'px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition cursor-pointer';
+      });
+
+      ['ALL', 'Harici', 'Dahili'].forEach(s => {
+        const b = document.getElementById(`src-${s}`);
+        if (state.source === s) {
+          b.className = s === 'Harici'
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white transition cursor-pointer'
+            : s === 'Dahili'
+              ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white transition cursor-pointer'
+              : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition cursor-pointer';
+        } else {
+          b.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      });
+
+      const rangeTxt = (state.dateStart && state.dateEnd)
+        ? `${isoToTR(state.dateStart)} – ${isoToTR(state.dateEnd)}`
+        : state.dateStart
+          ? `${isoToTR(state.dateStart)} ve sonrası`
+          : state.dateEnd
+            ? `${isoToTR(state.dateEnd)} ve öncesi`
+            : 'Tümü';
+      document.getElementById('activeRangeLabel').textContent = `Tarih Aralığı: ${rangeTxt}`;
+    }
+
+    function renderKPIs(list) {
+      const total = list.length;
+      const harici = list.filter(r => r.uygunsuzlukTuru === 'Harici');
+      const dahili = list.filter(r => r.uygunsuzlukTuru === 'Dahili');
+      const openCnt = list.filter(r => r.durum === 'Açık').length;
+      const closedCnt = total - openCnt;
+      const closePct = total ? Math.round((closedCnt / total) * 100) : 0;
+
+      const hrsH = harici.reduce((s, r) => s + r.kayipIscilik, 0);
+      const hrsD = dahili.reduce((s, r) => s + r.kayipIscilik, 0);
+      const costH = harici.reduce((s, r) => s + r.tadilatMaliyeti, 0);
+      const costD = dahili.reduce((s, r) => s + r.tadilatMaliyeti, 0);
+
+      document.getElementById('headerCountBadge').textContent = `${total} / ${RECORDS.length} Rapor`;
+      document.getElementById('kpiTotal').textContent = fmtNum(total);
+      document.getElementById('kpiHarici').textContent = fmtNum(harici.length);
+      document.getElementById('kpiDahili').textContent = fmtNum(dahili.length);
+
+      document.getElementById('kpiOpen').textContent = fmtNum(openCnt);
+      document.getElementById('kpiClosed').textContent = fmtNum(closedCnt);
+      document.getElementById('kpiClosePct').textContent = `%${closePct}`;
+
+      document.getElementById('kpiHours').textContent = fmtNum(hrsH + hrsD, 1);
+      document.getElementById('kpiHoursH').textContent = `${fmtNum(hrsH, 1)} sa`;
+      document.getElementById('kpiHoursD').textContent = `${fmtNum(hrsD, 1)} sa`;
+
+      document.getElementById('kpiCost').textContent = fmtTL(costH + costD);
+      document.getElementById('kpiCostH').textContent = fmtTL(costH);
+      document.getElementById('kpiCostD').textContent = fmtTL(costD);
+    }
+
+    function buildDonutSvg(segments, total, clickHandlerName) {
+      const size = 148, cx = 74, cy = 74, r = 54, strokeW = 20;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      const arcs = total === 0
+        ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="${strokeW}" />`
+        : segments.filter(s => s.value > 0).map(s => {
+            const pct = s.value / total;
+            const dash = pct * circ;
+            const gap = circ - dash;
+            const tip = `<b>${jsArg(s.label)}</b>: ${s.value} rapor (%${Math.round(pct * 100)})`;
+            const html = `
+              <circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+                stroke="${s.color}" stroke-width="${strokeW}"
+                stroke-dasharray="${dash.toFixed(2)} ${gap.toFixed(2)}"
+                stroke-dashoffset="${(-offset).toFixed(2)}"
+                transform="rotate(-90 ${cx} ${cy})"
+                class="svg-hit"
+                onclick="${clickHandlerName}('${jsArg(s.key)}')"
+                onmousemove="showTooltip(event, '${tip}')"
+                onmouseleave="hideTooltip()" />
+            `;
+            offset += dash;
+            return html;
+          }).join('');
+
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="shrink-0">
+          ${arcs}
+          <text x="${cx}" y="${cy - 3}" text-anchor="middle" class="fill-slate-900 num" style="font-size:21px;font-weight:800;">${total}</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" class="fill-slate-500" style="font-size:9.5px;font-weight:700;">RAPOR</text>
+        </svg>
+      `;
+    }
+
+    function renderCharts(list) {
+      const total = list.length;
+
+      // 1. Harici / Dahili Donut
+      const hCnt = list.filter(r => r.uygunsuzlukTuru === 'Harici').length;
+      const dCnt = total - hCnt;
+      const srcSegs = [
+        { key: 'Harici', label: 'Harici (Tedarikçi)', value: hCnt, color: '#0284c7' },
+        { key: 'Dahili', label: 'Dahili (Bölüm)',     value: dCnt, color: '#7c3aed' }
+      ];
+      document.getElementById('sourceDonutHost').innerHTML = `
+        ${buildDonutSvg(srcSegs, total, 'toggleSourceFromChart')}
+        <div class="w-full space-y-2">
+          ${srcSegs.map(s => {
+            const pct = total ? Math.round((s.value / total) * 100) : 0;
+            const active = state.source === s.key;
+            return `
+              <button type="button" onclick="toggleSourceFromChart('${s.key}')"
+                class="w-full text-left rounded-xl border ${active ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 bg-slate-50/70 hover:bg-slate-50 hover:border-slate-300'} px-3 py-2 flex items-center justify-between gap-2 transition cursor-pointer">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+                  <span class="text-xs font-bold text-slate-800 truncate">${s.label}</span>
+                </div>
+                <span class="num text-xs font-extrabold text-slate-900 shrink-0">${s.value} <span class="text-slate-500 font-semibold">(%${pct})</span></span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // 2. Karar Donut
+      const decMeta = [
+        { key: 'Tadilat',  label: 'Tadilat',  color: '#f59e0b' },
+        { key: 'İade',     label: 'İade',     color: '#e11d48' },
+        { key: 'Bildirim', label: 'Bildirim', color: '#0284c7' },
+        { key: 'Red',      label: 'Red',      color: '#475569' }
+      ];
+      const otherDecCount = list.filter(r => r.karar === 'Diğer').length;
+      if (otherDecCount > 0) decMeta.push({ key: 'Diğer', label: 'Diğer', color: '#94a3b8' });
+
+      const decSegs = decMeta.map(m => ({ ...m, value: list.filter(r => r.karar === m.key).length }));
+      document.getElementById('decisionDonutHost').innerHTML = `
+        ${buildDonutSvg(decSegs, total, 'openDecisionDrawer')}
+        <div class="w-full grid grid-cols-2 gap-1.5">
+          ${decSegs.map(s => {
+            const pct = total ? Math.round((s.value / total) * 100) : 0;
+            return `
+              <button type="button" onclick="openDecisionDrawer('${jsArg(s.key)}')"
+                class="text-left rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50/70 hover:bg-slate-50 px-2.5 py-2 transition cursor-pointer">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${s.color}"></span>
+                  <span class="text-[11px] font-bold text-slate-700 truncate">${s.label}</span>
+                </div>
+                <div class="mt-1 flex items-baseline justify-between">
+                  <span class="num text-sm font-extrabold text-slate-900">${s.value}</span>
+                  <span class="num text-[10.5px] font-semibold text-slate-500">%${pct}</span>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // 3. Aylık Trend
+      const mMap = new Map();
+      list.forEach(r => {
+        const ym = getYearMonth(parseDateTR(r.raporTarihi));
+        if (!ym) return;
+        if (!mMap.has(ym)) mMap.set(ym, { ym, open: 0, closed: 0, total: 0 });
+        const m = mMap.get(ym);
+        m.total++;
+        if (r.durum === 'Açık') m.open++; else m.closed++;
+      });
+      let mArr = Array.from(mMap.values()).sort((a, b) => a.ym.localeCompare(b.ym));
+      if (mArr.length > 12) mArr = mArr.slice(-12);
+      const host = document.getElementById('monthlyTrendHost');
+
+      if (mArr.length === 0) {
+        host.innerHTML = `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-10 text-center text-xs text-slate-400">Seçili aralıkta kayıt bulunmuyor.</div>`;
+        return;
+      }
+
+      const maxVal = Math.max(3, ...mArr.map(m => m.total));
+      const W = 360, H = 168, padTop = 18, padBot = 24, chartH = H - padTop - padBot;
+      const stepX = W / mArr.length;
+      const barW = Math.min(26, Math.max(12, stepX * 0.6));
+
+      const bars = mArr.map((d, idx) => {
+        const x = idx * stepX + (stepX - barW) / 2;
+        const hClosed = (d.closed / maxVal) * chartH;
+        const hOpen = (d.open / maxVal) * chartH;
+        const yClosed = padTop + chartH - hClosed;
+        const yOpen = yClosed - hOpen;
+        const mIdx = Number(d.ym.slice(5, 7)) - 1;
+        const lbl = MONTHS_TR[mIdx] || d.ym.slice(5, 7);
+        const tip = `<b>${jsArg(fmtYearMonthTR(d.ym))}</b>: ${d.total} rapor (Açık: ${d.open}, Tamamlandı: ${d.closed})`;
+        return `
+          <g class="svg-hit" onclick="openMonthDrawer('${jsArg(d.ym)}')"
+             onmousemove="showTooltip(event, '${tip}')" onmouseleave="hideTooltip()">
+            <rect x="${x.toFixed(1)}" y="${padTop}" width="${barW.toFixed(1)}" height="${chartH}" rx="3" fill="#f1f5f9" />
+            ${d.closed > 0 ? `<rect x="${x.toFixed(1)}" y="${yClosed.toFixed(1)}" width="${barW.toFixed(1)}" height="${hClosed.toFixed(1)}" rx="2" fill="#16a34a" />` : ''}
+            ${d.open > 0 ? `<rect x="${x.toFixed(1)}" y="${yOpen.toFixed(1)}" width="${barW.toFixed(1)}" height="${hOpen.toFixed(1)}" rx="2" fill="#e11d48" />` : ''}
+            <text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(11, yOpen - 4).toFixed(1)}" text-anchor="middle" class="fill-slate-700 num" style="font-size:9.5px;font-weight:700;">${d.total}</text>
+            <text x="${(x + barW / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" class="fill-slate-500" style="font-size:9px;font-weight:600;">${lbl}</text>
+          </g>
+        `;
+      }).join('');
+
+      host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[182px]">${bars}</svg>`;
+    }
+
+    function renderStackedRow(g, maxCount, groupTotal, clickExpr) {
+      const pct = groupTotal ? Math.round((g.count / groupTotal) * 100) : 0;
+      const openW = maxCount ? (g.open / maxCount) * 100 : 0;
+      const closedW = maxCount ? (g.closed / maxCount) * 100 : 0;
+
+      return `
+        <button type="button" onclick="${clickExpr}"
+          class="group w-full text-left rounded-xl border border-transparent hover:border-slate-200 hover:bg-slate-50 p-2 transition cursor-pointer">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs sm:text-[13px] font-bold text-slate-900 group-hover:text-indigo-700 truncate">${esc(g.key)}</span>
+            <div class="num flex items-center gap-1.5 shrink-0 text-[11.5px]">
+              <span class="font-extrabold text-slate-900">${g.count}</span>
+              <span class="text-slate-500">(%${pct})</span>
+              <span class="text-slate-300">&bull;</span>
+              <span class="text-slate-600 font-semibold">${fmtNum(g.hours, 1)} sa</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+            <div class="bg-rose-600 h-full transition-all duration-300" style="width:${openW.toFixed(1)}%"></div>
+            <div class="bg-emerald-600 h-full transition-all duration-300" style="width:${closedW.toFixed(1)}%"></div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderCoreComparison(list) {
+      // Harici — Tedarikçi Bazlı
+      const harici = list.filter(r => r.uygunsuzlukTuru === 'Harici');
+      const sups = groupBy(harici, r => r.tedarikci);
+      const supHost = document.getElementById('supplierBarsHost');
+      if (sups.length === 0) {
+        supHost.innerHTML = `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">Seçili filtrede harici tedarikçi kaydı bulunmuyor.</div>`;
+      } else {
+        const maxS = Math.max(...sups.map(g => g.count));
+        supHost.innerHTML = sups.map(g => renderStackedRow(g, maxS, harici.length, `openSupplierDrawer('${jsArg(g.key)}')`)).join('');
+      }
+
+      // Dahili — Bölüm (Hata Yeri) Bazlı
+      const dahili = list.filter(r => r.uygunsuzlukTuru === 'Dahili');
+      const depts = groupBy(dahili, r => r.hataYeri);
+      const depHost = document.getElementById('deptBarsHost');
+      if (depts.length === 0) {
+        depHost.innerHTML = `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">Seçili filtrede dahili bölüm kaydı bulunmuyor.</div>`;
+      } else {
+        const maxD = Math.max(...depts.map(g => g.count));
+        depHost.innerHTML = depts.map(g => renderStackedRow(g, maxD, dahili.length, `openDeptDrawer('${jsArg(g.key)}')`)).join('');
+      }
+    }
+
+    function renderSecondaryAnalytics(list) {
+      const total = list.length;
+
+      // 1. Card-Level Harici / Dahili Reason Scope Toggle
+      const rScope = state.reasonScope;
+      ['ALL', 'Harici', 'Dahili'].forEach(sc => {
+        const btn = document.getElementById(`rscope-${sc}`);
+        if (!btn) return;
+        if (rScope === sc) {
+          btn.className = sc === 'Harici'
+            ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white transition cursor-pointer'
+            : sc === 'Dahili'
+              ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-violet-600 text-white transition cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      });
+
+      const reasonList = rScope === 'ALL'
+        ? list
+        : list.filter(r => r.uygunsuzlukTuru === rScope);
+      const rTot = reasonList.length;
+
+      const subEl = document.getElementById('reasonSubtitle');
+      if (subEl) {
+        subEl.textContent = rScope === 'Harici'
+          ? 'Yalnızca Harici (tedarikçi kaynaklı) uygunsuzluk nedenleri ve kararları.'
+          : rScope === 'Dahili'
+            ? 'Yalnızca Dahili (kurum içi bölüm kaynaklı) uygunsuzluk nedenleri ve kararları.'
+            : 'Tüm hata nedenlerinin Harici / Dahili kırılımı ve karar dağılımı.';
+      }
+
+      const legendEl = document.getElementById('reasonLegendRow');
+      if (legendEl) {
+        const leftLegend = rScope === 'Harici'
+          ? `<span class="inline-flex items-center gap-1.5 text-sky-700"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>Harici Kaynaklı Nedenler</span>`
+          : rScope === 'Dahili'
+            ? `<span class="inline-flex items-center gap-1.5 text-violet-700"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>Dahili Kaynaklı Nedenler</span>`
+            : `<div class="flex items-center gap-3">
+                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>Harici</span>
+                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span>Dahili</span>
+               </div>`;
+        legendEl.innerHTML = `${leftLegend}<span class="num font-bold text-slate-700">${rTot} rapor</span>`;
+      }
+
+      const reasons = groupBy(reasonList, r => r.uygunsuzlukNedeni);
+      const rHost = document.getElementById('reasonBarsHost');
+      if (reasons.length === 0) {
+        rHost.innerHTML = `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">Bu seçimde uygunsuzluk nedeni kaydı bulunmuyor.</div>`;
+      } else {
+        const maxR = Math.max(...reasons.map(g => g.count));
+        rHost.innerHTML = reasons.map(g => {
+          const pct = rTot ? Math.round((g.count / rTot) * 100) : 0;
+          if (rScope === 'ALL') {
+            const hW = (g.harici / maxR) * 100;
+            const dW = (g.dahili / maxR) * 100;
+            return `
+              <button type="button" onclick="openReasonDrawer('${jsArg(g.key)}')"
+                class="group w-full text-left rounded-xl hover:bg-slate-50 p-1.5 transition cursor-pointer">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-xs font-bold text-slate-800 group-hover:text-indigo-700 truncate">${esc(g.key)}</span>
+                  <div class="num flex items-center gap-1.5 shrink-0 text-[11px]">
+                    <strong class="font-extrabold text-slate-900">${g.count}</strong>
+                    <span class="text-slate-500">(%${pct})</span>
+                    <span class="text-slate-300">&bull;</span>
+                    <span class="text-sky-700 font-bold">H:${g.harici}</span>
+                    <span class="text-violet-700 font-bold">D:${g.dahili}</span>
+                  </div>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+                  <div class="bg-sky-600 h-full transition-all duration-300" style="width:${hW.toFixed(1)}%"></div>
+                  <div class="bg-violet-600 h-full transition-all duration-300" style="width:${dW.toFixed(1)}%"></div>
+                </div>
+              </button>
+            `;
+          } else {
+            const w = (g.count / maxR) * 100;
+            const barCls = rScope === 'Harici' ? 'bg-sky-600' : 'bg-violet-600';
+            const hoverCls = rScope === 'Harici' ? 'group-hover:text-sky-700' : 'group-hover:text-violet-700';
+            return `
+              <button type="button" onclick="openReasonDrawer('${jsArg(g.key)}')"
+                class="group w-full text-left rounded-xl hover:bg-slate-50 p-1.5 transition cursor-pointer">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-xs font-bold text-slate-800 ${hoverCls} truncate">${esc(g.key)}</span>
+                  <span class="num text-xs shrink-0"><strong class="font-extrabold text-slate-900">${g.count}</strong> <span class="text-slate-500">(%${pct})</span></span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="${barCls} h-full rounded-full transition-all duration-300" style="width:${w.toFixed(1)}%"></div>
+                </div>
+              </button>
+            `;
+          }
+        }).join('');
+      }
+
+      // Bottom Strip: Harici vs Dahili overall split + Scoped Decision pills
+      const hCnt = list.filter(r => r.uygunsuzlukTuru === 'Harici').length;
+      const dCnt = total - hCnt;
+      const hPct = total ? Math.round((hCnt / total) * 100) : 0;
+      document.getElementById('reasonSplitBar').innerHTML = `
+        <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+          <span class="text-sky-700">Harici: <span class="num">${hCnt} (%${hPct})</span></span>
+          <span class="text-violet-700">Dahili: <span class="num">${dCnt} (%${total ? 100 - hPct : 0})</span></span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+          <div class="bg-sky-600 h-full" style="width:${hPct}%"></div>
+          <div class="bg-violet-600 h-full" style="width:${total ? 100 - hPct : 0}%"></div>
+        </div>
+      `;
+
+      const decKeys = ['Tadilat', 'İade', 'Bildirim', 'Red'];
+      if (reasonList.some(r => r.karar === 'Diğer')) decKeys.push('Diğer');
+      document.getElementById('reasonDecisionPills').innerHTML = decKeys.map(k => {
+        const cnt = reasonList.filter(r => r.karar === k).length;
+        return `
+          <button type="button" onclick="openDecisionDrawer('${jsArg(k)}', true)"
+            class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 hover:text-indigo-800 transition cursor-pointer">
+            ${esc(k)}: <strong class="num text-slate-900">${cnt}</strong>
+          </button>
+        `;
+      }).join('');
+
+      // 2. Right Card: Güç (MVA) Bazlı Dağılım (Dinamik)
+      const mvaGroups = groupBy(list, r => r.guc).sort((a, b) => {
+        const na = parseNumTR(a.key);
+        const nb = parseNumTR(b.key);
+        if (a.key === 'Belirtilmemiş') return 1;
+        if (b.key === 'Belirtilmemiş') return -1;
+        if (nb !== na) return nb - na;
+        return b.count - a.count;
+      });
+      const mvaHost = document.getElementById('mvaHost');
+
+      if (mvaGroups.length === 0) {
+        mvaHost.innerHTML = `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">Seçili filtrede kayıt bulunmuyor.</div>`;
+        return;
+      }
+
+      const maxMva = Math.max(1, ...mvaGroups.map(g => g.count));
+      mvaHost.innerHTML = mvaGroups.map(g => {
+        const pct = total ? Math.round((g.count / total) * 100) : 0;
+        const openW = (g.open / maxMva) * 100;
+        const closedW = (g.closed / maxMva) * 100;
+        return `
+          <button type="button" onclick="openMvaDrawer('${jsArg(g.key)}')"
+            class="group w-full text-left rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50/70 hover:bg-white p-3.5 transition cursor-pointer space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="num px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold">${esc(g.key)}</span>
+                <span class="num text-xs font-bold text-slate-500">%${pct} pay</span>
+              </div>
+              <div class="num flex items-center gap-2 text-xs">
+                <span class="font-extrabold text-slate-900">${g.count} rapor</span>
+                <span class="text-slate-300">&bull;</span>
+                <span class="font-bold text-rose-600">${g.open} açık</span>
+                <span class="text-slate-300">/</span>
+                <span class="font-bold text-emerald-600">${g.closed} tamam</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200/80 overflow-hidden flex">
+              <div class="bg-rose-600 h-full transition-all duration-300" style="width:${openW.toFixed(1)}%"></div>
+              <div class="bg-emerald-600 h-full transition-all duration-300" style="width:${closedW.toFixed(1)}%"></div>
+            </div>
+            <div class="num flex items-center justify-between text-[11px] font-semibold text-slate-500">
+              <span>Kayıp İşçilik: <strong class="text-slate-800">${fmtNum(g.hours, 1)} sa</strong></span>
+              <span>Maliyet: <strong class="text-slate-800">${fmtTL(g.cost)}</strong></span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDashboard() {
+      const list = getFilteredRecords(false);
+      renderToolbarState();
+      renderKPIs(list);
+      renderCharts(list);
+      renderCoreComparison(list);
+      renderSecondaryAnalytics(list);
+    }
+
+    // =========================================================================
+    // 6. SLIDE-OVER DETAIL DRAWER (DRILL-DOWN)
+    // =========================================================================
+    function openDrawer(tag, title, records) {
+      drawerState.open = true;
+      drawerState.tag = tag;
+      drawerState.title = title;
+      drawerState.baseRecords = records;
+      drawerState.search = '';
+      drawerState.expanded = new Set();
+
+      document.getElementById('drawerTag').textContent = tag;
+      document.getElementById('drawerTitle').textContent = title;
+      document.getElementById('drawerSearchInput').value = '';
+
+      const root = document.getElementById('drawerRoot');
+      root.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        document.getElementById('drawerBackdrop').classList.remove('opacity-0');
+        document.getElementById('drawerPanel').classList.remove('translate-x-full');
+      });
+      renderDrawer();
+    }
+
+    function closeDrawer() {
+      if (!drawerState.open) return;
+      drawerState.open = false;
+      document.getElementById('drawerBackdrop').classList.add('opacity-0');
+      document.getElementById('drawerPanel').classList.add('translate-x-full');
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        if (!drawerState.open) document.getElementById('drawerRoot').classList.add('hidden');
+      }, 220);
+    }
+
+    function openSupplierDrawer(name) {
+      const recs = getFilteredRecords(false).filter(r => r.uygunsuzlukTuru === 'Harici' && (r.tedarikci || 'Belirtilmemiş') === name);
+      openDrawer('Harici • Tedarikçi', `Tedarikçi: ${name}`, recs);
+    }
+
+    function openDeptDrawer(name) {
+      const recs = getFilteredRecords(false).filter(r => r.uygunsuzlukTuru === 'Dahili' && (r.hataYeri || 'Belirtilmemiş') === name);
+      openDrawer('Dahili • Bölüm', `Bölüm: ${name}`, recs);
+    }
+
+    function openReasonDrawer(name) {
+      const sc = state.reasonScope;
+      const recs = getFilteredRecords(false).filter(r => {
+        if ((r.uygunsuzlukNedeni || 'Belirtilmemiş') !== name) return false;
+        if (sc !== 'ALL' && r.uygunsuzlukTuru !== sc) return false;
+        return true;
+      });
+      const tag = sc === 'ALL' ? 'Uygunsuzluk Nedeni' : `${sc} • Uygunsuzluk Nedeni`;
+      openDrawer(tag, name, recs);
+    }
+
+    function openDecisionDrawer(name, useReasonScope) {
+      const sc = useReasonScope ? state.reasonScope : 'ALL';
+      const recs = getFilteredRecords(false).filter(r => {
+        if (r.karar !== name) return false;
+        if (sc !== 'ALL' && r.uygunsuzlukTuru !== sc) return false;
+        return true;
+      });
+      const tag = sc === 'ALL' ? 'Karar Kırılımı' : `${sc} • Karar Kırılımı`;
+      openDrawer(tag, `Karar: ${name}`, recs);
+    }
+
+    function openMonthDrawer(ym) {
+      const recs = getFilteredRecords(false).filter(r => getYearMonth(parseDateTR(r.raporTarihi)) === ym);
+      openDrawer('Aylık Dönem', fmtYearMonthTR(ym), recs);
+    }
+
+    function openMvaDrawer(mva) {
+      const recs = getFilteredRecords(false).filter(r => r.guc === mva);
+      openDrawer('Güç (MVA)', `${mva}`, recs);
+    }
+
+    function onDrawerSearch(val) {
+      drawerState.search = val;
+      renderDrawerList();
+    }
+
+    function toggleDrawerRecord(raporNo) {
+      if (drawerState.expanded.has(raporNo)) drawerState.expanded.delete(raporNo);
+      else drawerState.expanded.add(raporNo);
+      renderDrawerList();
+    }
+
+    function getDrawerVisibleRecords() {
+      const q = drawerState.search.trim().toLocaleLowerCase('tr-TR');
+      if (!q) return drawerState.baseRecords;
+      return drawerState.baseRecords.filter(r => {
+        const hay = `${r.raporNo} ${r.seriNo} ${r.projeNo} ${r.tedarikci} ${r.hataYeri} ${r.uygunsuzlukNedeni} ${r.uygunsuzlukTanimi} ${r.teknikResimNo}`.toLocaleLowerCase('tr-TR');
+        return hay.includes(q);
+      });
+    }
+
+    function renderDrawer() {
+      const recs = drawerState.baseRecords;
+      const openCnt = recs.filter(r => r.durum === 'Açık').length;
+      const closedCnt = recs.length - openCnt;
+      const hrs = recs.reduce((s, r) => s + r.kayipIscilik, 0);
+      const cost = recs.reduce((s, r) => s + r.tadilatMaliyeti, 0);
+
+      document.getElementById('drawerCountBadge').textContent = `${recs.length} rapor`;
+
+      document.getElementById('drawerKpis').innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Rapor</div>
+          <div class="num text-sm font-extrabold text-slate-900 mt-0.5">${recs.length}</div>
+        </div>
+        <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-2">
+          <div class="text-[10px] font-bold uppercase text-rose-700">Açık</div>
+          <div class="num text-sm font-extrabold text-rose-700 mt-0.5">${openCnt}</div>
+        </div>
+        <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2">
+          <div class="text-[10px] font-bold uppercase text-emerald-700">Tamamlandı</div>
+          <div class="num text-sm font-extrabold text-emerald-700 mt-0.5">${closedCnt}</div>
+        </div>
+        <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-2">
+          <div class="text-[10px] font-bold uppercase text-amber-800">İşçilik</div>
+          <div class="num text-sm font-extrabold text-slate-900 mt-0.5">${fmtNum(hrs, 1)} sa</div>
+        </div>
+        <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-2 col-span-2 sm:col-span-1">
+          <div class="text-[10px] font-bold uppercase text-sky-800">Maliyet</div>
+          <div class="num text-sm font-extrabold text-slate-900 mt-0.5">${fmtTL(cost)}</div>
+        </div>
+      `;
+
+      const topReasons = groupBy(recs, r => r.uygunsuzlukNedeni).slice(0, 4);
+      const topDecs = groupBy(recs, r => r.karar);
+      document.getElementById('drawerBreakdown').innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10.5px] font-bold uppercase text-slate-400">Nedenler:</span>
+          ${topReasons.map(x => `<span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900">${esc(x.key)} <strong class="num">(${x.count})</strong></span>`).join('')}
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10.5px] font-bold uppercase text-slate-400">Kararlar:</span>
+          ${topDecs.map(x => `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">${esc(x.key)} <strong class="num">(${x.count})</strong></span>`).join('')}
+        </div>
+      `;
+
+      renderDrawerList();
+    }
+
+    function renderDrawerList() {
+      const list = getDrawerVisibleRecords();
+      const host = document.getElementById('drawerListHost');
+
+      if (list.length === 0) {
+        host.innerHTML = `<div class="rounded-xl bg-white border border-dashed border-slate-300 py-10 text-center text-xs text-slate-400">Eşleşen kayıt bulunamadı.</div>`;
+        return;
+      }
+
+      host.innerHTML = list.map(r => {
+        const isOpen = drawerState.expanded.has(r.raporNo);
+        const durCls = r.durum === 'Açık'
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        const turCls = r.uygunsuzlukTuru === 'Harici'
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-violet-50 text-violet-700 border-violet-200';
+
+        return `
+          <div class="bg-white rounded-xl border ${isOpen ? 'border-indigo-400 ring-2 ring-indigo-500/10' : 'border-slate-200 hover:border-slate-300'} overflow-hidden transition">
+            <button type="button" onclick="toggleDrawerRecord('${jsArg(r.raporNo)}')" class="w-full text-left p-3.5 space-y-2 cursor-pointer">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="num text-xs font-extrabold text-indigo-700">${esc(r.raporNo)}</span>
+                  <span class="num text-[11px] font-semibold text-slate-500">${esc(r.raporTarihi)}</span>
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${durCls}">${esc(r.durum)}</span>
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${turCls}">${esc(r.uygunsuzlukTuru)}</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${esc(r.kararRaw || r.karar)}</span>
+                </div>
+                <span class="num text-[11px] font-bold text-slate-700">${fmtNum(r.kayipIscilik, 1)} sa &bull; ${fmtTL(r.tadilatMaliyeti)}</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-600">
+                <span>Seri: <strong class="num text-slate-900">${esc(r.seriNo)}</strong></span>
+                <span>Proje: <strong class="num text-slate-900">${esc(r.projeNo)}</strong></span>
+                <span>Güç: <strong class="num text-slate-800">${esc(r.guc)}</strong></span>
+                <span>Neden: <strong class="text-amber-800">${esc(r.uygunsuzlukNedeni)}</strong></span>
+              </div>
+            </button>
+
+            ${isOpen ? `
+              <div class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100 bg-slate-50/70 space-y-2.5 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">${r.uygunsuzlukTuru === 'Harici' ? 'Tedarikçi / Hata Yeri' : 'Bölüm / Tespit Birimi'}</span>
+                    <span class="font-semibold text-slate-800">${esc(r.uygunsuzlukTuru === 'Harici' ? `${r.tedarikci} — ${r.hataYeri}` : `${r.hataYeri} — ${r.tespitBirim}`)}</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Teknik Resim No / Miktar</span>
+                    <span class="num font-semibold text-slate-800">${esc(r.teknikResimNo)} &bull; ${esc(r.hataliMiktar)} ${esc(r.hataliBirim)}</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Tespiti Yapan</span>
+                    <span class="font-semibold text-slate-800">${esc(r.tespitiYapan)}</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Tespiti Onaylayan</span>
+                    <span class="font-semibold text-slate-800">${esc(r.tespitiOnaylayan)}</span>
+                  </div>
+                </div>
+
+                <div class="rounded-lg bg-white border border-slate-200 p-2.5">
+                  <span class="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Uygunsuzluk Tanımı</span>
+                  <p class="text-slate-800 leading-relaxed">${esc(r.uygunsuzlukTanimi)}</p>
+                </div>
+
+                <div class="rounded-lg bg-white border border-slate-200 p-2.5">
+                  <span class="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Açıklama</span>
+                  <p class="text-slate-700 leading-relaxed">${esc(r.aciklama)}</p>
+                </div>
+
+                <div class="rounded-lg bg-white border border-slate-200 p-2.5">
+                  <span class="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Aksiyon Notu ${r.kapanisTarihi ? `(Kapanış: ${esc(r.kapanisTarihi)})` : ''}</span>
+                  <p class="text-slate-700 leading-relaxed">${esc(r.aksiyonNotu)}</p>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. KEYBOARD & INIT
+    // =========================================================================
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && drawerState.open) closeDrawer();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const yrBtn = document.getElementById('preset-YEAR');
+      if (yrBtn) yrBtn.textContent = String(new Date().getFullYear());
+      if (IS_IN_PORTAL) {
+        const refBtn = document.getElementById('btnRefreshLive');
+        if (refBtn) refBtn.classList.remove('hidden');
+      }
+      renderDashboard();
+      loadLiveRecords(false);
+    });
+  </script>
+</body>
+</html>

@@ -2304,6 +2304,7 @@
           </div>
         </section>
         <iframe id="frame-uygunsuzluk" class="mod-frame hidden" title="Uygunsuzluk Takip"></iframe>
+        <iframe id="frame-uygunsuzluk_analiz" class="mod-frame hidden" title="Uygunsuzluk Analizi"></iframe>
         <iframe id="frame-sarim_havuz" class="mod-frame hidden" title="Bobin Sarım Takip Havuzu"></iframe>
       </main>
 
@@ -2517,6 +2518,7 @@
       bobin_kk: "/mod-bobin-kk.html?v=Sys0f2",
       proses: "/mod-proses.html?v=Sys0f1",
       uygunsuzluk: "/mod-uygunsuzluk.html?v=Sys0f2",
+      uygunsuzluk_analiz: "/mod-uygunsuzluk-analiz.html?v=Sys0f1",
       sarim_havuz: "/mod-sarim-havuz.html?v=Sys0f1"
     };
     const PROSES_DEPARTMENTS = [{"id": "bobin_sarim", "name": "Bobin Sarım", "mode": "bobin", "items": [{"col": 2, "group": "AG", "label": "A", "fullLabel": "AG - A", "type": "status"}, {"col": 3, "group": "AG", "label": "B", "fullLabel": "AG - B", "type": "status"}, {"col": 4, "group": "AG", "label": "C", "fullLabel": "AG - C", "type": "status"}, {"col": 5, "group": "YG", "label": "A", "fullLabel": "YG - A", "type": "status"}, {"col": 6, "group": "YG", "label": "B", "fullLabel": "YG - B", "type": "status"}, {"col": 7, "group": "YG", "label": "C", "fullLabel": "YG - C", "type": "status"}, {"col": 8, "group": "AYAR", "label": "A", "fullLabel": "AYAR - A", "type": "status"}, {"col": 9, "group": "AYAR", "label": "B", "fullLabel": "AYAR - B", "type": "status"}, {"col": 10, "group": "AYAR", "label": "C", "fullLabel": "AYAR - C", "type": "status"}]}, {"id": "cekirdek", "name": "Çekirdek", "mode": "list", "items": [{"col": 21, "group": "Kontroller", "label": "Ölçüsel", "fullLabel": "Ölçüsel", "type": "status"}, {"col": 22, "group": "Kontroller", "label": "Elektriksel", "fullLabel": "Elektriksel", "type": "status"}]}, {"id": "bobin_press", "name": "Bobin Press", "mode": "list", "items": [{"col": 23, "group": "Genel", "label": "Bobin Press Kontrolü", "fullLabel": "Bobin Press", "type": "status"}]}, {"id": "ilk_montaj", "name": "İlk Montaj", "mode": "list", "items": [{"col": 24, "group": "Bobinler", "label": "AG Bobini", "fullLabel": "AG Bobini", "type": "status"}, {"col": 25, "group": "Bobinler", "label": "YG Bobini", "fullLabel": "YG Bobini", "type": "status"}, {"col": 26, "group": "Bobinler", "label": "Ayar Bobini", "fullLabel": "Ayar Bobini", "type": "status"}, {"col": 27, "group": "Bağlantılar", "label": "Fiber Optik", "fullLabel": "Fiber Optik", "type": "status"}, {"col": 28, "group": "Bağlantılar", "label": "Ara Bağlantı (OLTC Seri No Kontrol Edildi)", "fullLabel": "Ara Bağlantı (OLTC Seri No)", "type": "status"}, {"col": 29, "group": "Bağlantılar", "label": "Akım Trafosu", "fullLabel": "Akım Trafosu", "type": "status"}, {"col": 30, "group": "Fırın", "label": "Aktif Fırın Öncesi", "fullLabel": "Aktif Fırın Öncesi", "type": "status"}]}, {"id": "son_montaj", "name": "Son Montaj", "mode": "list", "items": [{"col": 31, "group": "Genel Aşamalar", "label": "Aktif Fırın Sonrası", "fullLabel": "Aktif Fırın Sonrası", "type": "status"}, {"col": 32, "group": "DC İzolasyon", "label": "Kazan - Takoz", "fullLabel": "DC İzolasyon / Kazan-Takoz", "type": "numeric", "units": ["GΩ", "MΩ", "Ω"]}, {"col": 33, "group": "DC İzolasyon", "label": "Kazan - Çekirdek", "fullLabel": "DC İzolasyon / Kazan-Çekirdek", "type": "numeric", "units": ["GΩ", "MΩ", "Ω"]}, {"col": 34, "group": "Genel Aşamalar", "label": "Vakum", "fullLabel": "Vakum", "type": "status"}, {"col": 35, "group": "Genel Aşamalar", "label": "Aksesuar Seri No Kontrol Edildi mi?", "fullLabel": "Aksesuar Seri No", "type": "status"}, {"col": 36, "group": "Genel Aşamalar", "label": "Basınç", "fullLabel": "Basınç", "type": "status"}, {"col": 37, "group": "Genel Aşamalar", "label": "Seperatör", "fullLabel": "Seperatör", "type": "status"}, {"col": 38, "group": "Genel Aşamalar", "label": "Full Kurulum", "fullLabel": "Full Kurulum", "type": "status"}, {"col": 39, "group": "Test Öncesi", "label": "Boya", "fullLabel": "Test Öncesi / Boya", "type": "status"}, {"col": 40, "group": "Test Öncesi", "label": "Boyut", "fullLabel": "Test Öncesi / Boyut", "type": "status"}, {"col": 41, "group": "Test Öncesi", "label": "Fonksiyon", "fullLabel": "Test Öncesi / Fonksiyon", "type": "status"}, {"col": 42, "group": "Test Öncesi", "label": "Genel", "fullLabel": "Test Öncesi / Genel", "type": "status"}, {"col": 43, "group": "F.A.T ve Test Süreçleri", "label": "Boya", "fullLabel": "F.A.T ve Test / Boya", "type": "status"}, {"col": 44, "group": "F.A.T ve Test Süreçleri", "label": "Boyut", "fullLabel": "F.A.T ve Test / Boyut", "type": "status"}, {"col": 45, "group": "F.A.T ve Test Süreçleri", "label": "Fonksiyon", "fullLabel": "F.A.T ve Test / Fonksiyon", "type": "status"}, {"col": 46, "group": "Genel Aşamalar", "label": "Demontaj", "fullLabel": "Demontaj", "type": "status"}]}, {"id": "kablaj", "name": "Kablaj", "mode": "list", "items": [{"col": 47, "group": "Kumanda Panosu", "label": "Uz. Sıcaklık Gös. Sargı", "fullLabel": "Kumanda Panosu / Uz. Sıcaklık Gös. Sargı", "type": "status"}, {"col": 48, "group": "Kumanda Panosu", "label": "Uz. Sıcaklık Gös. Yağ", "fullLabel": "Kumanda Panosu / Uz. Sıcaklık Gös. Yağ", "type": "status"}, {"col": 49, "group": "Şalter Panosu", "label": "Uz. Kademe Gös.", "fullLabel": "Şalter Panosu / Uz. Kademe Gös.", "type": "status"}]}, {"id": "paketleme", "name": "Paketleme", "mode": "list", "items": [{"col": 50, "group": "Paketleme", "label": "Aksesuar", "fullLabel": "Aksesuar", "type": "status"}, {"col": 51, "group": "Paketleme", "label": "Ana Gövde", "fullLabel": "Ana Gövde", "type": "status"}]}, {"id": "sevk", "name": "Sevk", "mode": "list", "items": [{"col": 52, "group": "Sevk", "label": "Aksesuar", "fullLabel": "Aksesuar", "type": "status"}, {"col": 53, "group": "Sevk", "label": "Ana Gövde", "fullLabel": "Ana Gövde", "type": "status"}]}];
@@ -2535,6 +2537,7 @@
       bobin_kk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
       proses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
       uygunsuzluk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      uygunsuzluk_analiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>',
       sarim_havuz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/></svg>',
       excel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>',
       admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
@@ -2546,6 +2549,7 @@
       bobin_kk: "Bobin Sarım Kalite Kontrol",
       proses: "Proses Kontrol",
       uygunsuzluk: "Uygunsuzluk Takip",
+      uygunsuzluk_analiz: "Uygunsuzluk Analizi",
       sarim_havuz: "Sarım Havuzu",
       excel: "Ana E-Tablo",
       admin: "Kullanıcı ve Yetki"
@@ -3294,6 +3298,7 @@
       if (Session.perms.bobin_kk) tabs.push({ id: "bobin_kk", label: "Bobin Sarım Kalite Kontrol", shortLabel: "Sarım Kontrol", group: "KALİTE MODÜLLERİ" });
       if (Session.perms.proses) tabs.push({ id: "proses", label: "Proses Kontrol", shortLabel: "Proses", group: "KALİTE MODÜLLERİ" });
       if (Session.perms.uygunsuzluk) tabs.push({ id: "uygunsuzluk", label: "Uygunsuzluk Takip", shortLabel: "Uygunsuz.", group: "KALİTE MODÜLLERİ" });
+      if (Session.perms.uygunsuzluk) tabs.push({ id: "uygunsuzluk_analiz", label: "Uygunsuzluk Analizi", shortLabel: "Analiz", group: "KALİTE MODÜLLERİ" });
       if (Session.perms.sarim_havuz) tabs.push({ id: "sarim_havuz", label: "Sarım Havuzu", shortLabel: "Sarım", group: "KALİTE MODÜLLERİ" });
       if (Session.perms.excel) tabs.push({ id: "excel", label: "Ana E-Tablo", shortLabel: "E-Tablo", group: "YÖNETİM" });
       if (Session.role === "Admin") tabs.push({ id: "admin", label: "Kullanıcılar ve Yetki", shortLabel: "Yetki", group: "YÖNETİM" });
@@ -3524,7 +3529,7 @@
 
     function isTrustedPortalFrameWindow(srcWin) {
       if (!srcWin) return false;
-      const frameIds = ["frame-direnc", "frame-bobin_kk", "frame-proses", "frame-uygunsuzluk", "frame-sarim_havuz"];
+      const frameIds = ["frame-direnc", "frame-bobin_kk", "frame-proses", "frame-uygunsuzluk", "frame-uygunsuzluk_analiz", "frame-sarim_havuz"];
       for (let i = 0; i < frameIds.length; i++) {
         const el = document.getElementById(frameIds[i]);
         if (el && el.contentWindow === srcWin) return true;
@@ -3560,7 +3565,7 @@
       renderNavTabs();
       document.getElementById("topbarActiveTitle").textContent = TAB_TITLES[tabId] || tabId;
 
-      ["panel-dashboard", "panel-admin", "panel-excel", "panel-proses-wrap", "frame-direnc", "frame-bobin_kk", "frame-uygunsuzluk", "frame-sarim_havuz"].forEach(id => {
+      ["panel-dashboard", "panel-admin", "panel-excel", "panel-proses-wrap", "frame-direnc", "frame-bobin_kk", "frame-uygunsuzluk", "frame-uygunsuzluk_analiz", "frame-sarim_havuz"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add("hidden");
       });
@@ -3765,7 +3770,9 @@
       }
 
       if (action === "uyg_add") {
-        syncStoreFromServer(true).catch(() => {});
+        syncStoreFromServer(true).then(() => {
+          postToFrame("uygunsuzluk_analiz", { __portalEvent: "refresh" });
+        }).catch(() => {});
         return { ok: true, addedCount: res.addedCount || 0, skipped: res.skipped || [] };
       }
 
@@ -3777,6 +3784,7 @@
           hit.aksiyonNotu = res.aksiyonNotu;
         }
         renderNavTabs();
+        postToFrame("uygunsuzluk_analiz", { __portalEvent: "refresh" });
         return { ok: true, raporNo: res.raporNo, durum: res.durum, kapanisTarihi: res.kapanisTarihi, aksiyonNotu: res.aksiyonNotu };
       }
 

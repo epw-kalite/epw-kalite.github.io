@@ -2172,6 +2172,8 @@
                   <label class="perm-check-lbl"><input type="checkbox" id="chkNewPr" checked /> Proses Kontrol</label>
                   <label class="perm-check-lbl"><input type="checkbox" id="chkNewUy" /> Uygunsuzluk Takip</label>
                   <label class="perm-check-lbl"><input type="checkbox" id="chkNewSarim" /> Sarım Havuzu</label>
+                  <label class="perm-check-lbl"><input type="checkbox" id="chkNewFirinOn" /> Fırın Öncesi (FR.009)</label>
+                  <label class="perm-check-lbl"><input type="checkbox" id="chkNewFirinSon" /> Fırın Sonrası (FR.010)</label>
                   <label class="perm-check-lbl"><input type="checkbox" id="chkNewExcel" /> Excel / Tablo Erişimi</label>
                 </div>
 
@@ -2199,6 +2201,8 @@
                       <th>Proses</th>
                       <th>Uygunsuzluk</th>
                       <th>Sarım Havuzu</th>
+                      <th>Fırın Öncesi</th>
+                      <th>Fırın Sonrası</th>
                       <th>Excel</th>
                       <th>Durum</th>
                       <th>İşlem</th>
@@ -2306,6 +2310,8 @@
         <iframe id="frame-uygunsuzluk" class="mod-frame hidden" title="Uygunsuzluk Takip"></iframe>
         <iframe id="frame-uygunsuzluk_analiz" class="mod-frame hidden" title="Uygunsuzluk Analizi"></iframe>
         <iframe id="frame-sarim_havuz" class="mod-frame hidden" title="Bobin Sarım Takip Havuzu"></iframe>
+        <iframe id="frame-firin_oncesi" class="mod-frame hidden" title="Fırın Öncesi Aktif Kontrol (FR.009)"></iframe>
+        <iframe id="frame-firin_sonrasi" class="mod-frame hidden" title="Fırın Sonrası Aktif Kontrol (FR.010)"></iframe>
       </main>
 
       <!-- MOBİL ALT SEKME ÇUBUĞU (TEK DOKUNUŞLA SEKME GEÇİŞİ) -->
@@ -2519,7 +2525,9 @@
       proses: "/mod-proses.html?v=Sys0f1",
       uygunsuzluk: "/mod-uygunsuzluk.html?v=Sys0f2",
       uygunsuzluk_analiz: "/mod-uygunsuzluk-analiz.html?v=Sys0f1",
-      sarim_havuz: "/mod-sarim-havuz.html?v=Sys0f1"
+      sarim_havuz: "/mod-sarim-havuz.html?v=Sys0f1",
+      firin_oncesi: "/mod-firin-oncesi.html?v=Sys0f1",
+      firin_sonrasi: "/mod-firin-sonrasi.html?v=Sys0f1"
     };
     const PROSES_DEPARTMENTS = [{"id": "bobin_sarim", "name": "Bobin Sarım", "mode": "bobin", "items": [{"col": 2, "group": "AG", "label": "A", "fullLabel": "AG - A", "type": "status"}, {"col": 3, "group": "AG", "label": "B", "fullLabel": "AG - B", "type": "status"}, {"col": 4, "group": "AG", "label": "C", "fullLabel": "AG - C", "type": "status"}, {"col": 5, "group": "YG", "label": "A", "fullLabel": "YG - A", "type": "status"}, {"col": 6, "group": "YG", "label": "B", "fullLabel": "YG - B", "type": "status"}, {"col": 7, "group": "YG", "label": "C", "fullLabel": "YG - C", "type": "status"}, {"col": 8, "group": "AYAR", "label": "A", "fullLabel": "AYAR - A", "type": "status"}, {"col": 9, "group": "AYAR", "label": "B", "fullLabel": "AYAR - B", "type": "status"}, {"col": 10, "group": "AYAR", "label": "C", "fullLabel": "AYAR - C", "type": "status"}]}, {"id": "cekirdek", "name": "Çekirdek", "mode": "list", "items": [{"col": 21, "group": "Kontroller", "label": "Ölçüsel", "fullLabel": "Ölçüsel", "type": "status"}, {"col": 22, "group": "Kontroller", "label": "Elektriksel", "fullLabel": "Elektriksel", "type": "status"}]}, {"id": "bobin_press", "name": "Bobin Press", "mode": "list", "items": [{"col": 23, "group": "Genel", "label": "Bobin Press Kontrolü", "fullLabel": "Bobin Press", "type": "status"}]}, {"id": "ilk_montaj", "name": "İlk Montaj", "mode": "list", "items": [{"col": 24, "group": "Bobinler", "label": "AG Bobini", "fullLabel": "AG Bobini", "type": "status"}, {"col": 25, "group": "Bobinler", "label": "YG Bobini", "fullLabel": "YG Bobini", "type": "status"}, {"col": 26, "group": "Bobinler", "label": "Ayar Bobini", "fullLabel": "Ayar Bobini", "type": "status"}, {"col": 27, "group": "Bağlantılar", "label": "Fiber Optik", "fullLabel": "Fiber Optik", "type": "status"}, {"col": 28, "group": "Bağlantılar", "label": "Ara Bağlantı (OLTC Seri No Kontrol Edildi)", "fullLabel": "Ara Bağlantı (OLTC Seri No)", "type": "status"}, {"col": 29, "group": "Bağlantılar", "label": "Akım Trafosu", "fullLabel": "Akım Trafosu", "type": "status"}, {"col": 30, "group": "Fırın", "label": "Aktif Fırın Öncesi", "fullLabel": "Aktif Fırın Öncesi", "type": "status"}]}, {"id": "son_montaj", "name": "Son Montaj", "mode": "list", "items": [{"col": 31, "group": "Genel Aşamalar", "label": "Aktif Fırın Sonrası", "fullLabel": "Aktif Fırın Sonrası", "type": "status"}, {"col": 32, "group": "DC İzolasyon", "label": "Kazan - Takoz", "fullLabel": "DC İzolasyon / Kazan-Takoz", "type": "numeric", "units": ["GΩ", "MΩ", "Ω"]}, {"col": 33, "group": "DC İzolasyon", "label": "Kazan - Çekirdek", "fullLabel": "DC İzolasyon / Kazan-Çekirdek", "type": "numeric", "units": ["GΩ", "MΩ", "Ω"]}, {"col": 34, "group": "Genel Aşamalar", "label": "Vakum", "fullLabel": "Vakum", "type": "status"}, {"col": 35, "group": "Genel Aşamalar", "label": "Aksesuar Seri No Kontrol Edildi mi?", "fullLabel": "Aksesuar Seri No", "type": "status"}, {"col": 36, "group": "Genel Aşamalar", "label": "Basınç", "fullLabel": "Basınç", "type": "status"}, {"col": 37, "group": "Genel Aşamalar", "label": "Seperatör", "fullLabel": "Seperatör", "type": "status"}, {"col": 38, "group": "Genel Aşamalar", "label": "Full Kurulum", "fullLabel": "Full Kurulum", "type": "status"}, {"col": 39, "group": "Test Öncesi", "label": "Boya", "fullLabel": "Test Öncesi / Boya", "type": "status"}, {"col": 40, "group": "Test Öncesi", "label": "Boyut", "fullLabel": "Test Öncesi / Boyut", "type": "status"}, {"col": 41, "group": "Test Öncesi", "label": "Fonksiyon", "fullLabel": "Test Öncesi / Fonksiyon", "type": "status"}, {"col": 42, "group": "Test Öncesi", "label": "Genel", "fullLabel": "Test Öncesi / Genel", "type": "status"}, {"col": 43, "group": "F.A.T ve Test Süreçleri", "label": "Boya", "fullLabel": "F.A.T ve Test / Boya", "type": "status"}, {"col": 44, "group": "F.A.T ve Test Süreçleri", "label": "Boyut", "fullLabel": "F.A.T ve Test / Boyut", "type": "status"}, {"col": 45, "group": "F.A.T ve Test Süreçleri", "label": "Fonksiyon", "fullLabel": "F.A.T ve Test / Fonksiyon", "type": "status"}, {"col": 46, "group": "Genel Aşamalar", "label": "Demontaj", "fullLabel": "Demontaj", "type": "status"}]}, {"id": "kablaj", "name": "Kablaj", "mode": "list", "items": [{"col": 47, "group": "Kumanda Panosu", "label": "Uz. Sıcaklık Gös. Sargı", "fullLabel": "Kumanda Panosu / Uz. Sıcaklık Gös. Sargı", "type": "status"}, {"col": 48, "group": "Kumanda Panosu", "label": "Uz. Sıcaklık Gös. Yağ", "fullLabel": "Kumanda Panosu / Uz. Sıcaklık Gös. Yağ", "type": "status"}, {"col": 49, "group": "Şalter Panosu", "label": "Uz. Kademe Gös.", "fullLabel": "Şalter Panosu / Uz. Kademe Gös.", "type": "status"}]}, {"id": "paketleme", "name": "Paketleme", "mode": "list", "items": [{"col": 50, "group": "Paketleme", "label": "Aksesuar", "fullLabel": "Aksesuar", "type": "status"}, {"col": 51, "group": "Paketleme", "label": "Ana Gövde", "fullLabel": "Ana Gövde", "type": "status"}]}, {"id": "sevk", "name": "Sevk", "mode": "list", "items": [{"col": 52, "group": "Sevk", "label": "Aksesuar", "fullLabel": "Aksesuar", "type": "status"}, {"col": 53, "group": "Sevk", "label": "Ana Gövde", "fullLabel": "Ana Gövde", "type": "status"}]}];
     const LIVE_API_URL = "https://script.google.com/macros/s/AKfycbx-r12qJiRGzYH3ry2Rs-WCT3vXoFO5a6Z4JZzGCB8MDcwEdQqsaFTPxWa3Wifanaz2wQ/exec";
@@ -2539,6 +2547,8 @@
       uygunsuzluk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
       uygunsuzluk_analiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>',
       sarim_havuz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/></svg>',
+      firin_oncesi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>',
+      firin_sonrasi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>',
       excel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>',
       admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
     };
@@ -2551,6 +2561,8 @@
       uygunsuzluk: "Uygunsuzluk Takip",
       uygunsuzluk_analiz: "Uygunsuzluk Analizi",
       sarim_havuz: "Sarım Havuzu",
+      firin_oncesi: "Fırın Öncesi (FR.009)",
+      firin_sonrasi: "Fırın Sonrası (FR.010)",
       excel: "Ana E-Tablo",
       admin: "Kullanıcı ve Yetki"
     };
@@ -3027,7 +3039,7 @@
 
     function ensureStoreSchema() {
       if (!Store) {
-        Store = { direnc: [], lockedGroups: [], bobinKK: [], prosesRows: {}, prosesNotes: [], uygunsuzluk: [], users: [], logs: [], masterSheetUrl: "", settings: {} };
+        Store = { direnc: [], lockedGroups: [], bobinKK: [], prosesRows: {}, prosesNotes: [], uygunsuzluk: [], firinOncesi: [], firinSonrasi: [], users: [], logs: [], masterSheetUrl: "", settings: {} };
       }
       if (!Array.isArray(Store.direnc)) Store.direnc = [];
       if (!Array.isArray(Store.lockedGroups)) Store.lockedGroups = [];
@@ -3035,6 +3047,8 @@
       if (!Store.prosesRows || typeof Store.prosesRows !== "object") Store.prosesRows = {};
       if (!Array.isArray(Store.prosesNotes)) Store.prosesNotes = [];
       if (!Array.isArray(Store.uygunsuzluk)) Store.uygunsuzluk = [];
+      if (!Array.isArray(Store.firinOncesi)) Store.firinOncesi = [];
+      if (!Array.isArray(Store.firinSonrasi)) Store.firinSonrasi = [];
       if (!Array.isArray(Store.users)) Store.users = [];
       if (!Array.isArray(Store.logs)) Store.logs = [];
       if (typeof Store.masterSheetUrl !== "string") Store.masterSheetUrl = "";
@@ -3300,6 +3314,8 @@
       if (Session.perms.uygunsuzluk) tabs.push({ id: "uygunsuzluk", label: "Uygunsuzluk Takip", shortLabel: "Uygunsuz.", group: "KALİTE MODÜLLERİ" });
       if (Session.perms.uygunsuzluk) tabs.push({ id: "uygunsuzluk_analiz", label: "Uygunsuzluk Analizi", shortLabel: "Analiz", group: "KALİTE MODÜLLERİ" });
       if (Session.perms.sarim_havuz) tabs.push({ id: "sarim_havuz", label: "Sarım Havuzu", shortLabel: "Sarım", group: "KALİTE MODÜLLERİ" });
+      if (Session.perms.firin_oncesi) tabs.push({ id: "firin_oncesi", label: "Fırın Öncesi (FR.009)", shortLabel: "Fırın Ön.", group: "KALİTE MODÜLLERİ" });
+      if (Session.perms.firin_sonrasi) tabs.push({ id: "firin_sonrasi", label: "Fırın Sonrası (FR.010)", shortLabel: "Fırın Son.", group: "KALİTE MODÜLLERİ" });
       if (Session.perms.excel) tabs.push({ id: "excel", label: "Ana E-Tablo", shortLabel: "E-Tablo", group: "YÖNETİM" });
       if (Session.role === "Admin") tabs.push({ id: "admin", label: "Kullanıcılar ve Yetki", shortLabel: "Yetki", group: "YÖNETİM" });
       return tabs;
@@ -3529,7 +3545,7 @@
 
     function isTrustedPortalFrameWindow(srcWin) {
       if (!srcWin) return false;
-      const frameIds = ["frame-direnc", "frame-bobin_kk", "frame-proses", "frame-uygunsuzluk", "frame-uygunsuzluk_analiz", "frame-sarim_havuz"];
+      const frameIds = ["frame-direnc", "frame-bobin_kk", "frame-proses", "frame-uygunsuzluk", "frame-uygunsuzluk_analiz", "frame-sarim_havuz", "frame-firin_oncesi", "frame-firin_sonrasi"];
       for (let i = 0; i < frameIds.length; i++) {
         const el = document.getElementById(frameIds[i]);
         if (el && el.contentWindow === srcWin) return true;
@@ -3565,7 +3581,7 @@
       renderNavTabs();
       document.getElementById("topbarActiveTitle").textContent = TAB_TITLES[tabId] || tabId;
 
-      ["panel-dashboard", "panel-admin", "panel-excel", "panel-proses-wrap", "frame-direnc", "frame-bobin_kk", "frame-uygunsuzluk", "frame-uygunsuzluk_analiz", "frame-sarim_havuz"].forEach(id => {
+      ["panel-dashboard", "panel-admin", "panel-excel", "panel-proses-wrap", "frame-direnc", "frame-bobin_kk", "frame-uygunsuzluk", "frame-uygunsuzluk_analiz", "frame-sarim_havuz", "frame-firin_oncesi", "frame-firin_sonrasi"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add("hidden");
       });
@@ -3672,7 +3688,13 @@
       uyg_get: "uygunsuzluk",
       uyg_add: "uygunsuzluk",
       uyg_update: "uygunsuzluk",
-      sarim_havuz_get: "sarim_havuz"
+      sarim_havuz_get: "sarim_havuz",
+      firin_oncesi_list: "firin_oncesi",
+      firin_oncesi_save: "firin_oncesi",
+      firin_oncesi_delete: "excel",
+      firin_sonrasi_list: "firin_sonrasi",
+      firin_sonrasi_save: "firin_sonrasi",
+      firin_sonrasi_delete: "excel"
     };
 
     window.addEventListener("message", async function(ev) {
@@ -3797,6 +3819,28 @@
           direnc: Array.isArray(Store.direnc) ? Store.direnc : [],
           bobinKK: Array.isArray(Store.bobinKK) ? Store.bobinKK : []
         });
+      }
+
+      // Modül 6 & 7: Fırın Öncesi (FR.009) & Fırın Sonrası (FR.010)
+      if (action === "firin_oncesi_list") {
+        Store.firinOncesi = Array.isArray(res.items) ? res.items : Store.firinOncesi;
+        return { items: Store.firinOncesi, canDelete: Boolean(res.canDelete) };
+      }
+      if (action === "firin_oncesi_save" || action === "firin_oncesi_delete") {
+        if (Array.isArray(res.items)) Store.firinOncesi = res.items;
+        if (res.bridgeNote) postToFrame("proses", { __portalEvent: "refresh" });
+        syncStoreFromServer(true).catch(() => {});
+        return res;
+      }
+      if (action === "firin_sonrasi_list") {
+        Store.firinSonrasi = Array.isArray(res.items) ? res.items : Store.firinSonrasi;
+        return { items: Store.firinSonrasi, canDelete: Boolean(res.canDelete) };
+      }
+      if (action === "firin_sonrasi_save" || action === "firin_sonrasi_delete") {
+        if (Array.isArray(res.items)) Store.firinSonrasi = res.items;
+        if (res.bridgeNote) postToFrame("proses", { __portalEvent: "refresh" });
+        syncStoreFromServer(true).catch(() => {});
+        return res;
       }
 
       return res;
@@ -4793,6 +4837,8 @@
             <td><input type="checkbox" class="tbl-chk" ${u.perms.proses ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''} onchange="toggleUserPerm('${esc(u.id)}','proses',this.checked)" /></td>
             <td><input type="checkbox" class="tbl-chk" ${u.perms.uygunsuzluk ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''} onchange="toggleUserPerm('${esc(u.id)}','uygunsuzluk',this.checked)" /></td>
             <td><input type="checkbox" class="tbl-chk" ${u.perms.sarim_havuz ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''} onchange="toggleUserPerm('${esc(u.id)}','sarim_havuz',this.checked)" /></td>
+            <td><input type="checkbox" class="tbl-chk" ${u.perms.firin_oncesi ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''} onchange="toggleUserPerm('${esc(u.id)}','firin_oncesi',this.checked)" /></td>
+            <td><input type="checkbox" class="tbl-chk" ${u.perms.firin_sonrasi ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''} onchange="toggleUserPerm('${esc(u.id)}','firin_sonrasi',this.checked)" /></td>
             <td><input type="checkbox" class="tbl-chk" ${u.perms.excel ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''} onchange="toggleUserPerm('${esc(u.id)}','excel',this.checked)" /></td>
             <td>
               <button type="button" class="btn btn-sm ${u.active ? 'btn-ghost' : 'btn-danger'}" onclick="toggleUserActive('${esc(u.id)}')" ${isSelf ? 'disabled' : ''}>
@@ -4825,6 +4871,8 @@
         proses: document.getElementById("chkNewPr").checked,
         uygunsuzluk: document.getElementById("chkNewUy").checked,
         sarim_havuz: document.getElementById("chkNewSarim").checked,
+        firin_oncesi: document.getElementById("chkNewFirinOn").checked,
+        firin_sonrasi: document.getElementById("chkNewFirinSon").checked,
         excel: document.getElementById("chkNewExcel").checked
       };
       try {
@@ -4903,7 +4951,9 @@
       { id: "direnc", label: "Bobin Direnç ve Faz" },
       { id: "bobin_kk", label: "Bobin Sarım Kalite Kontrol" },
       { id: "proses", label: "Proses Kontrol" },
-      { id: "uygunsuzluk", label: "Uygunsuzluk Takip" }
+      { id: "uygunsuzluk", label: "Uygunsuzluk Takip" },
+      { id: "firin_oncesi", label: "Fırın Öncesi (FR.009)" },
+      { id: "firin_sonrasi", label: "Fırın Sonrası (FR.010)" }
     ];
 
     function hasExcelAccess() {
@@ -4934,6 +4984,32 @@
         setTimeout(sendMsg, 80);
       } else {
         const iframe = document.getElementById("frame-bobin_kk");
+        const prevOnload = iframe.onload;
+        iframe.onload = function() {
+          if (typeof prevOnload === "function") prevOnload();
+          setTimeout(sendMsg, 180);
+        };
+      }
+    }
+
+    function openFirinFormInModule(modId, kayitId, mode) {
+      if (!Session || !Session.perms || !Session.perms[modId]) {
+        showPortalToast("Formu açmak için ilgili Fırın Kontrol modülü yetkisi gerekir.", "err");
+        return;
+      }
+      const list = modId === "firin_sonrasi" ? (Store.firinSonrasi || []) : (Store.firinOncesi || []);
+      const rec = list.find(x => String(x.id) === String(kayitId));
+      if (!rec) {
+        showPortalToast("Form kaydı bulunamadı.", "err");
+        return;
+      }
+      const wasLoaded = Boolean(loadedFrames[modId]);
+      switchPortalTab(modId);
+      const sendMsg = () => postToFrame(modId, { __portalEvent: "loadForm", record: rec, mode: mode || "preview" });
+      if (wasLoaded) {
+        setTimeout(sendMsg, 80);
+      } else {
+        const iframe = document.getElementById("frame-" + modId);
         const prevOnload = iframe.onload;
         iframe.onload = function() {
           if (typeof prevOnload === "function") prevOnload();
@@ -5356,7 +5432,9 @@
         direnc: (Store.direnc || []).length,
         bobin_kk: (Store.bobinKK || []).length,
         proses: getProsesFlatRows().length,
-        uygunsuzluk: (Store.uygunsuzluk || []).length
+        uygunsuzluk: (Store.uygunsuzluk || []).length,
+        firin_oncesi: (Store.firinOncesi || []).length,
+        firin_sonrasi: (Store.firinSonrasi || []).length
       };
       box.innerHTML = EXCEL_MODULES.map(m => `
         <button type="button" class="excel-tab-btn ${activeExcelTab === m.id ? 'active' : ''}" onclick="setExcelTab('${m.id}')">
@@ -5498,6 +5576,36 @@
               </td>
             </tr>
           `).join("");
+      } else if (activeExcelTab === "firin_oncesi" || activeExcelTab === "firin_sonrasi") {
+        const isAfter = activeExcelTab === "firin_sonrasi";
+        const srcList = isAfter ? (Store.firinSonrasi || []) : (Store.firinOncesi || []);
+        thead.innerHTML = `<tr><th class="left">Kayıt ID</th><th>Seri No</th><th>Proje No</th><th>Güç</th><th class="left">Müşteri</th><th>İlerleme</th><th>Durum</th><th class="left">Kontrol Eden</th><th>Güncelleme</th><th>İşlem</th></tr>`;
+        const rows = srcList.filter(r => matchQ([r.id, r.seriNo, r.projeNo, r.guc, r.musteri, r.status, r.kontrolEden, r.updatedAt]));
+        if (cntEl) cntEl.textContent = `${rows.length} / ${srcList.length} kayıt`;
+        tbody.innerHTML = rows.length === 0
+          ? `<tr><td colspan="10" style="padding:20px;color:var(--text-muted);">Henüz kayıtlı form bulunmuyor.</td></tr>`
+          : rows.map(r => {
+            const stCls = r.status === "TAMAMLANDI" ? "tag-ok" : (r.status === "RET VAR" ? "tag-err" : "tag-warn");
+            const prog = (r._meta && r._meta.maddeIlerleme) ? `${r._meta.maddeIlerleme} • ${r._meta.mesafeIlerleme || ""}` : "-";
+            return `
+              <tr>
+                <td class="left mono"><strong>${esc(r.id || "-")}</strong></td>
+                <td class="mono"><strong>${esc(r.seriNo || "-")}</strong></td>
+                <td class="mono">${esc(r.projeNo || "-")}</td>
+                <td class="mono">${esc(r.guc || "-")}</td>
+                <td class="left">${esc(r.musteri || "-")}</td>
+                <td class="mono" style="white-space:nowrap;">${esc(prog)}</td>
+                <td><span class="tag ${stCls}">${esc(r.status || "DEVAM EDİYOR")}</span></td>
+                <td class="left">${esc(r.kontrolEden || "-")}</td>
+                <td class="mono" style="white-space:nowrap;">${esc(r.updatedAt || r.tarih || "-")}</td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="openFirinFormInModule('${activeExcelTab}','${esc(r.id)}','preview')">Formu Gör (A4)</button>
+                  <button type="button" class="btn btn-ghost btn-sm" style="margin-left:4px;" onclick="openFirinFormInModule('${activeExcelTab}','${esc(r.id)}','edit')">Düzenle</button>
+                  <button type="button" class="btn btn-danger btn-sm" style="margin-left:4px;" onclick="deleteExcelRow('${activeExcelTab}','${esc(r.id)}')">Sil</button>
+                </td>
+              </tr>
+            `;
+          }).join("");
       }
     }
 
@@ -5659,6 +5767,16 @@
         fname = `EPW_Uygunsuzluk_${todayTR()}.csv`;
         headers = ["Rapor No", "Tarih", "Proje No", "Seri No", "Güç", "Tür", "Tedarikçi", "Hata Yeri", "Neden", "Kayıp İşçilik", "Karar", "Durum", "Kapanış Tarihi", "Aksiyon Notu"];
         rows = (Store.uygunsuzluk || []).map(r => [r.raporNo, r.raporTarihi, r.projeNo, r.seriNo, r.guc, r.uygunsuzlukTuru, r.tedarikci, r.hataYeri, r.uygunsuzlukNedeni, r.kayipIscilik, r.karar, r.durum, r.kapanisTarihi, r.aksiyonNotu]);
+      } else if (activeExcelTab === "firin_oncesi" || activeExcelTab === "firin_sonrasi") {
+        const isAfter = activeExcelTab === "firin_sonrasi";
+        const srcList = isAfter ? (Store.firinSonrasi || []) : (Store.firinOncesi || []);
+        fname = isAfter ? `EPW_Firin_Sonrasi_FR010_${todayTR()}.csv` : `EPW_Firin_Oncesi_FR009_${todayTR()}.csv`;
+        headers = ["Kayıt ID", "Güncelleme", "Durum", "Seri No", "Proje No", "Gerilim", "Güç", "Müşteri", "Tarih", "Kontrol Eden", "Onaylayan", "Madde İlerleme", "Mesafe İlerleme", "RET Adedi", "RET Maddeleri", "Açıklamalar"];
+        rows = srcList.map(r => [
+          r.id, r.updatedAt, r.status, r.seriNo, r.projeNo, r.gerilim, r.guc, r.musteri, r.tarih, r.kontrolEden, r.onaylayan,
+          r._meta ? r._meta.maddeIlerleme : "", r._meta ? r._meta.mesafeIlerleme : "",
+          r._meta ? r._meta.retAdedi : 0, r._meta ? r._meta.retMaddeleri : "-", r.aciklamalar
+        ]);
       }
 
       const csvBody = "\uFEFF" + [headers.map(csvCell).join(";"), ...rows.map(r => r.map(csvCell).join(";"))].join("\r\n");
